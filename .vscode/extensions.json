@@ -2,7 +2,6 @@
     // Shared verbatim by CJW-theme and CJW-plugin. Change one, change the other.
     "recommendations": [
         "bmewburn.vscode-intelephense-client",
-        "ikappas.phpcs",
         "junstyle.php-cs-fixer",
         "xdebug.php-debug",
         "editorconfig.editorconfig",
