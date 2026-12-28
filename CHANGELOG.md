@@ -7,6 +7,7 @@
 
 * close spam, CSV injection, refund and deploy gaps ([#66](https://github.com/CJW-Brummen/CJW-plugin/issues/66)) ([89b3021](https://github.com/CJW-Brummen/CJW-plugin/commit/89b3021cca7b4c57433054424a0e9bf09013233a))
 * form navigation, page caching and styling under other themes ([#68](https://github.com/CJW-Brummen/CJW-plugin/issues/68)) ([b6271b2](https://github.com/CJW-Brummen/CJW-plugin/commit/b6271b2b71578e38a994343107f24f066f73e7fe))
+* make the registration form easier to fill in and check ([#70](https://github.com/CJW-Brummen/CJW-plugin/issues/70)) ([09551b3](https://github.com/CJW-Brummen/CJW-plugin/commit/09551b397e1e5ca66aba4ab8842205f9c9c0e260))
 
 
 ### Performance Improvements
