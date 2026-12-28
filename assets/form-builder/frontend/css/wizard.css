@@ -199,6 +199,13 @@
     outline: none;
 }
 
+.cjw-error {
+    display: block;
+    color: var(--cjw-error);
+    font-weight: 600;
+    margin-bottom: var(--cjw-space-s);
+}
+
 .cjw-field-required-mark {
     color: var(--cjw-error);
     margin-left: 2px;
