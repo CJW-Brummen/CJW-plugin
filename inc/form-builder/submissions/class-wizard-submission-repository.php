@@ -196,7 +196,7 @@ final class CJW_Wizard_Submission_Repository implements CJW_Wizard_Submission_St
             'nee' => 0,
         ];
 
-        foreach (get_posts(self::thisCampYearQuery()) as $submission_id) {
+        foreach (self::thisCampYearIds() as $submission_id) {
             // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Reading every row of one key, which is the point.
             $answers = get_post_meta((int) $submission_id, self::META_PHOTO_CONSENT, false);
 
@@ -213,6 +213,20 @@ final class CJW_Wizard_Submission_Repository implements CJW_Wizard_Submission_St
     }
 
     /**
+     * This camp year's registrations, with their meta loaded in one query
+     * instead of one per registration.
+     *
+     * @return array<int, int>
+     */
+    private static function thisCampYearIds(): array
+    {
+        $ids = array_map('intval', get_posts(self::thisCampYearQuery()));
+        update_meta_cache('post', $ids);
+
+        return $ids;
+    }
+
+    /**
      * The names of this camp year's children whose parents said no to photos.
      *
      * For whoever is choosing photos for the website: the counts say how many
@@ -226,7 +240,7 @@ final class CJW_Wizard_Submission_Repository implements CJW_Wizard_Submission_St
     {
         $names = [];
 
-        foreach (get_posts(self::thisCampYearQuery()) as $submission_id) {
+        foreach (self::thisCampYearIds() as $submission_id) {
             $id = (int) $submission_id;
 
             if ($this->is_anonymised($id)) {

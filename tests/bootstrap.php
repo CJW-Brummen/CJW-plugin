@@ -422,6 +422,13 @@ if (! function_exists('add_option')) {
     }
 }
 
+if (! function_exists('update_meta_cache')) {
+    function update_meta_cache(string $type, array $ids): bool
+    {
+        return true;
+    }
+}
+
 if (! function_exists('wp_get_environment_type')) {
     function wp_get_environment_type(): string
     {

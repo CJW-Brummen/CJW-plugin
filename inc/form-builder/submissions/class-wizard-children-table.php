@@ -120,6 +120,14 @@ final class CJW_Wizard_Children_Table extends WP_List_Table
             'numberposts' => -1,
             'orderby' => 'date',
             'order' => 'DESC',
+            // Anonymised rows are kept for years and have no child to list.
+            // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Cheaper than loading each one to skip it.
+            'meta_query' => [
+                [
+                    'key' => CJW_Wizard_Submission_Repository::META_ANONYMISED,
+                    'compare' => 'NOT EXISTS',
+                ],
+            ],
         ]);
 
         $rows = [];
