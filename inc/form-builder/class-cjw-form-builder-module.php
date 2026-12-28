@@ -80,6 +80,13 @@ final class CJW_Form_Builder_Module
             return;
         }
 
+        // The page holds one visitor's token and nonce. A page cache would hand
+        // them, and the answers behind them, to the next visitor.
+        if (! defined('DONOTCACHEPAGE')) {
+            define('DONOTCACHEPAGE', true); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- The name page caches look for.
+        }
+        nocache_headers();
+
         $session = CJW_Wizard_Session::fromRequest($this->requested_token());
 
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Presence check only; the nonce is verified immediately below.

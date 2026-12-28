@@ -160,7 +160,11 @@ final class CJW_Wizard_Renderer
         echo '<div class="cjw-wizard-actions">';
 
         if ($hasPrevious) {
-            echo '<button type="submit" name="cjw_wizard_action" value="previous" class="button">' . esc_html((string) $settings['previous_label']) . '</button>';
+            // Enter presses the first submit button in the form, so "next" has
+            // to come before "previous". And going back must not be refused
+            // because this step is not filled in yet.
+            echo '<button type="submit" name="cjw_wizard_action" value="next" class="cjw-default-action" tabindex="-1" aria-hidden="true"></button>';
+            echo '<button type="submit" name="cjw_wizard_action" value="previous" formnovalidate class="button">' . esc_html((string) $settings['previous_label']) . '</button>';
         }
 
         echo '<button type="submit" name="cjw_wizard_action" value="next" class="button button-primary">'
