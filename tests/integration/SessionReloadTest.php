@@ -18,6 +18,8 @@ final class SessionReloadTest extends CJW_IntegrationTestCase
     public function testReloadingTheFormDoesNotUseUpTheSessionCap(): void
     {
         $_SERVER['REMOTE_ADDR'] = '203.0.113.77';
+        // What the browser sends back; headers are already sent under PHPUnit.
+        $_COOKIE[ CJW_Wizard_Session::COOKIE ] = 'sessionreloadtest';
         $page = self::factory()->post->create([ 'post_type' => 'page', 'post_content' => '[cjw_wizard id="1"]' ]);
         $this->go_to(get_permalink($page));
         $GLOBALS['post'] = get_post($page);
