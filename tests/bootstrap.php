@@ -130,6 +130,13 @@ if (! function_exists('sanitize_text_field')) {
     }
 }
 
+if (! function_exists('wp_slash')) {
+    function wp_slash(mixed $value): mixed
+    {
+        return is_string($value) ? addslashes($value) : $value;
+    }
+}
+
 if (! function_exists('wp_unslash')) {
     function wp_unslash(mixed $value): mixed
     {
@@ -471,7 +478,8 @@ if (! function_exists('wp_mail')) {
 if (! function_exists('update_post_meta')) {
     function update_post_meta(int $post_id, string $key, mixed $value): bool
     {
-        $GLOBALS['cjw_test_post_meta'][ $post_id ][ $key ] = $value;
+        // Core unslashes what it is handed.
+        $GLOBALS['cjw_test_post_meta'][ $post_id ][ $key ] = is_string($value) ? stripslashes($value) : $value;
 
         return true;
     }

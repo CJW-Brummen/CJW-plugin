@@ -147,8 +147,8 @@ final class CJW_Wizard_Submission_Repository implements CJW_Wizard_Submission_St
         $this->name_after_itself((int) $submission_id);
 
         update_post_meta($submission_id, self::META_WIZARD_ID, $wizard_id);
-        update_post_meta($submission_id, self::META_PAYLOAD, wp_json_encode($data, JSON_UNESCAPED_UNICODE));
-        update_post_meta($submission_id, self::META_SNAPSHOT, wp_json_encode($config, JSON_UNESCAPED_UNICODE));
+        update_post_meta($submission_id, self::META_PAYLOAD, wp_slash((string) wp_json_encode($data, JSON_UNESCAPED_UNICODE)));
+        update_post_meta($submission_id, self::META_SNAPSHOT, wp_slash((string) wp_json_encode($config, JSON_UNESCAPED_UNICODE)));
         update_post_meta($submission_id, self::META_CAMP_YEAR, $this->campYear());
 
         $email = self::findEmail($config, $data);
