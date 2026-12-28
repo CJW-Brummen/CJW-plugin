@@ -84,8 +84,8 @@ final class CJW_Wizard_Payments
 
         update_post_meta($submissionId, self::META_AMOUNT, [
             'camp' => (int) $amount['camp'] * 100,
-            'donation' => (int) $amount['donation'] * 100,
-            'total' => (int) $amount['total'] * 100,
+            'donation' => (int) round($amount['donation'] * 100),
+            'total' => (int) round($amount['total'] * 100),
             'unpriced' => (int) $amount['unpriced'],
         ]);
     }
