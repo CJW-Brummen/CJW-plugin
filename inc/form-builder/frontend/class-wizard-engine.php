@@ -69,6 +69,16 @@ final class CJW_Wizard_Engine
         $action = $this->normalizeAction($input['cjw_wizard_action'] ?? 'next');
         $state['data'] = [ ...$state['data'], ...$filteredInput ];
 
+        // "Wijzig" on the summary: back to an earlier step, never ahead.
+        if (preg_match('/^edit_(\d+)$/', (string) ($input['cjw_wizard_action'] ?? ''), $edit) === 1 && (int) $edit[1] < $currentIndex) {
+            $state['step'] = (int) $edit[1];
+
+            return [
+                'state' => $state,
+                'errors' => [],
+            ];
+        }
+
         if ($action === 'previous') {
             $state['step'] = $this->findPreviousVisibleStepIndex($currentIndex, $state['data'], $stepKeys);
 

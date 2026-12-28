@@ -20,7 +20,7 @@ final class CJW_Wizard_Defaults
             'complete_label' => __('Afronden', 'cjw'),
             'previous_label' => __('Vorige', 'cjw'),
             'show_previous_button' => true,
-            'success_message' => __('Bedankt! Je formulier is succesvol afgerond.', 'cjw'),
+            'success_message' => __('Bedankt! We hebben je inschrijving ontvangen.', 'cjw'),
             'use_summer_camp_settings' => false,
             // On by default: the form asks for a child's medical notes, and a
             // form that says nothing about that is the state this replaces.

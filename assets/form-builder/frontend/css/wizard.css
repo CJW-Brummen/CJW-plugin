@@ -199,6 +199,13 @@
     outline: none;
 }
 
+.cjw-error {
+    display: block;
+    color: var(--cjw-error);
+    font-weight: 600;
+    margin-bottom: var(--cjw-space-s);
+}
+
 .cjw-field-required-mark {
     color: var(--cjw-error);
     margin-left: 2px;
@@ -280,6 +287,8 @@
 
 .cjw-remove-repeater-row {
     position: absolute;
+    border: 0;
+    padding: 0;
     top: 10px;
     right: 10px;
     background: #fee2e2;
@@ -298,6 +307,93 @@
 
 .cjw-remove-repeater-row:hover {
     background: #fecaca;
+}
+
+/* A fieldset that looks like any other field. */
+fieldset.cjw-field {
+    border: 0;
+    margin-inline: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+fieldset.cjw-field > legend {
+    font-weight: 600;
+    font-size: 15px;
+    margin-bottom: var(--cjw-space-s);
+    padding: 0;
+}
+
+.cjw-error-summary {
+    border: 2px solid var(--cjw-error);
+    border-radius: var(--cjw-radius-md);
+    background: #fdf3f3;
+    padding: var(--cjw-space-md) var(--cjw-space-xl);
+    margin-bottom: var(--cjw-space-xxl);
+}
+
+.cjw-error-summary p {
+    font-weight: 700;
+    margin: 0 0 var(--cjw-space-s);
+}
+
+.cjw-error-summary ul {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.cjw-error-summary a {
+    color: #8a1f21;
+}
+
+/* Summary */
+.cjw-summary-step {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: var(--cjw-space-md);
+    padding: var(--cjw-space-xl) 0;
+    border-bottom: 1px solid var(--cjw-border);
+}
+
+.cjw-summary-step > h3 {
+    margin: 0;
+}
+
+.cjw-summary-step > h4,
+.cjw-summary-step > dl {
+    grid-column: 1 / -1;
+}
+
+.cjw-summary-step h4 {
+    margin: var(--cjw-space-md) 0 0;
+}
+
+.cjw-summary-step dl {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--cjw-space-s) var(--cjw-space-md);
+    margin: var(--cjw-space-ms) 0 0;
+}
+
+.cjw-summary-step dt {
+    color: var(--cjw-text-muted);
+}
+
+.cjw-summary-step dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+    .cjw-summary-step dl {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    .cjw-summary-step dd {
+        margin-bottom: var(--cjw-space-base);
+    }
 }
 
 /* Actions */
