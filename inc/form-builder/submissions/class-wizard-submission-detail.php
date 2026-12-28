@@ -210,7 +210,7 @@ final class CJW_Wizard_Submission_Detail
             $parts[] = sprintf(
                 /* translators: %s: donation in euros. */
                 esc_html__('€%s donatie', 'cjw'),
-                esc_html(number_format_i18n($amount['donation']))
+                esc_html(CJW_Wizard_Amount::format($amount['donation']))
             );
         }
 
@@ -218,7 +218,7 @@ final class CJW_Wizard_Submission_Detail
             return '—';
         }
 
-        $sum = '<strong>€' . esc_html(number_format_i18n($amount['total'])) . '</strong>';
+        $sum = '<strong>€' . esc_html(CJW_Wizard_Amount::format($amount['total'])) . '</strong>';
 
         if (count($parts) > 1) {
             $sum .= '<br><span class="cjw-muted">' . implode(' + ', $parts) . '</span>';

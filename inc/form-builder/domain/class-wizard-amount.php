@@ -26,7 +26,7 @@ final class CJW_Wizard_Amount
      * @param array<int, array<string, string>> $children Child records.
      * @param array<string, mixed>              $payload  Submitted answers.
      *
-     * @return array{camp: int, donation: int, total: int, unpriced: int}
+     * @return array{camp: int, donation: int|float, total: int|float, unpriced: int}
      */
     public static function of(array $children, array $payload): array
     {
@@ -44,7 +44,7 @@ final class CJW_Wizard_Amount
             $camp += $price;
         }
 
-        $donation = (int) preg_replace('/[^0-9]/', '', (string) ($payload['donatie'] ?? ''));
+        $donation = self::donation((string) ($payload['donatie'] ?? ''));
 
         return [
             'camp' => $camp,
@@ -52,6 +52,26 @@ final class CJW_Wizard_Amount
             'total' => $camp + $donation,
             'unpriced' => $unpriced,
         ];
+    }
+
+    /**
+     * Euros for display: cents only when there are any.
+     */
+    public static function format(int|float $euros): string
+    {
+        return number_format_i18n($euros, is_int($euros) ? 0 : 2);
+    }
+
+    /**
+     * What a parent typed, in euros: "2,50" is two and a half, not 250.
+     */
+    private static function donation(string $raw): int|float
+    {
+        // parseAmount() reads a single trailing digit as thousands.
+        $raw = preg_replace('/([.,][0-9])(?![0-9.,])/', '${1}0', $raw) ?? '';
+        $cents = max(0, CJW_Wizard_Payments::parseAmount($raw) ?? 0);
+
+        return $cents % 100 === 0 ? intdiv($cents, 100) : $cents / 100;
     }
 
     /**
@@ -72,14 +92,14 @@ final class CJW_Wizard_Amount
             return '';
         }
 
-        $text = '€' . number_format_i18n($amount['total']);
+        $text = '€' . self::format($amount['total']);
 
         if ($amount['donation'] > 0 && $amount['camp'] > 0) {
             $text .= sprintf(
                 /* translators: 1: camp fee, 2: donation, both already formatted. */
                 __(' (€%1$s kampgeld en €%2$s donatie)', 'cjw'),
-                number_format_i18n($amount['camp']),
-                number_format_i18n($amount['donation'])
+                self::format($amount['camp']),
+                self::format($amount['donation'])
             );
         }
 

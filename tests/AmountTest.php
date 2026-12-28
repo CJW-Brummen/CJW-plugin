@@ -33,6 +33,28 @@ final class AmountTest extends CJW_TestCase
         $this->assertSame($expected, CJW_Wizard_Amount::priceFromLabel($label));
     }
 
+    /**
+     * @return array<string, array{0: string, 1: int|float}>
+     */
+    public static function donationProvider(): array
+    {
+        return [
+            'cents with a comma' => [ '2,50', 2.5 ],
+            'one decimal' => [ '2,5', 2.5 ],
+            'cents with a point' => [ '€ 12.75', 12.75 ],
+            'thousands' => [ '1.000', 1000 ],
+            'dash for no cents' => [ '10,-', 10 ],
+            'negative' => [ '-5', 0 ],
+            'words' => [ 'geen', 0 ],
+        ];
+    }
+
+    #[PHPUnit\Framework\Attributes\DataProvider('donationProvider')]
+    public function testADonationIsReadAsTheParentWroteIt(string $typed, int|float $euros): void
+    {
+        $this->assertSame($euros, CJW_Wizard_Amount::of([], [ 'donatie' => $typed ])['donation']);
+    }
+
     public function testEachChildAddsTheirOwnCamp(): void
     {
         $amount = CJW_Wizard_Amount::of([
