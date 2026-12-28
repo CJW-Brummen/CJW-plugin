@@ -24,6 +24,21 @@ final class GuardTest extends CJW_TestCase
         parent::tearDown();
     }
 
+    public function testASessionCanOnlyBeStoredOnce(): void
+    {
+        $GLOBALS['cjw_test_options'] = [];
+        $guard = new CJW_Wizard_Guard();
+
+        $this->assertTrue($guard->claimSubmission('abc'));
+        $this->assertFalse($guard->claimSubmission('abc'), 'The second request must not store it again.');
+        $this->assertTrue($guard->claimSubmission('def'));
+
+        $guard->releaseSubmission('abc');
+        $this->assertTrue($guard->claimSubmission('abc'), 'Nothing was stored, so it may be retried.');
+
+        $GLOBALS['cjw_test_options'] = [];
+    }
+
     /**
      * Extracts the signed stamp the guard just rendered, so a test can submit
      * it back the way a browser would.

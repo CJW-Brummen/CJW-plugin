@@ -60,6 +60,10 @@ final class CJW_Form_Builder_Module
         // The pay link, the return from iDEAL and Mollie's webhook all arrive
         // on the front end, and the deferred confirmation runs from cron.
         CJW_Wizard_Ideal::init();
+
+        add_action(CJW_Wizard_Guard::CLAIM_CLEANUP_HOOK, static function (string $key): void {
+            delete_option($key);
+        });
     }
 
     /**
@@ -374,12 +378,24 @@ final class CJW_Form_Builder_Module
             }
 
             if ($completed_now && ! $is_preview) {
+                // A second copy of this request, sent while the first is still
+                // busy, must not store the child twice.
+                if (! $guard->claimSubmission($session->getToken())) {
+                    ob_end_clean();
+                    return '<p>' . esc_html__('Je inschrijving wordt al verwerkt. Wacht even en vernieuw daarna de pagina.', 'cjw') . '</p>';
+                }
+
                 if (! $guard->mayComplete()) {
+                    $guard->releaseSubmission($session->getToken());
                     ob_end_clean();
                     return $this->renderThrottleNotice();
                 }
 
                 $submission_id = $this->submissions->save_submission($wizard_id, $config_data, $state['data'] ?? []);
+
+                if ($submission_id < 1) {
+                    $guard->releaseSubmission($session->getToken());
+                }
 
                 // Before the mails: what was agreed to is part of the
                 // registration, and a mail server having a bad day must not

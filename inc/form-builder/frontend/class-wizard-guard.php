@@ -57,6 +57,8 @@ final class CJW_Wizard_Guard
      * Set well above any real family: three large families back to back still
      * clear it. Filter: `cjw_wizard_max_completions_per_hour`.
      */
+    public const string CLAIM_CLEANUP_HOOK = 'cjw_wizard_claim_cleanup';
+
     private const int MAX_COMPLETIONS_PER_HOUR = 10;
 
     /**
@@ -249,6 +251,45 @@ final class CJW_Wizard_Guard
         $minimum = max(0, (int) apply_filters('cjw_wizard_min_seconds', self::MIN_SECONDS));
 
         return (int) $issued > 0 && (time() - (int) $issued) >= $minimum;
+    }
+
+    /**
+     * Claims the right to store this session's registration, once.
+     *
+     * Backed by add_option(), an INSERT on a unique name: of two requests arriving
+     * together only one gets true. A claim older than five minutes belongs to a
+     * request that died, and may be taken over.
+     */
+    public function claimSubmission(string $token): bool
+    {
+        $key = $this->claimKey($token);
+
+        if (add_option($key, time(), '', false)) {
+            wp_schedule_single_event(time() + DAY_IN_SECONDS, self::CLAIM_CLEANUP_HOOK, [ $key ]);
+
+            return true;
+        }
+
+        if ((int) get_option($key, 0) > time() - 5 * MINUTE_IN_SECONDS) {
+            return false;
+        }
+
+        update_option($key, time(), false);
+
+        return true;
+    }
+
+    /**
+     * Gives the claim back when nothing was stored.
+     */
+    public function releaseSubmission(string $token): void
+    {
+        delete_option($this->claimKey($token));
+    }
+
+    private function claimKey(string $token): string
+    {
+        return 'cjw_wz_claim_' . md5($token);
     }
 
     /**
