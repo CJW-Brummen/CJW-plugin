@@ -269,6 +269,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
 		wireRepeaterButtons(form);
 
+		// One send per page load. The button stays enabled, or its name and
+		// value would be left out of the request.
+		form.addEventListener("submit", (event) => {
+			if (form.dataset.sending) {
+				event.preventDefault();
+			}
+			form.dataset.sending = "1";
+		});
+
+		// Coming back with the browser's Back button may restore the flag.
+		window.addEventListener("pageshow", () => {
+			delete form.dataset.sending;
+		});
+
 		form.addEventListener("change", () => {
 			updateConditionalFields(form);
 		});

@@ -402,6 +402,19 @@ if (! function_exists('delete_transient')) {
     }
 }
 
+if (! function_exists('add_option')) {
+    function add_option(string $option, mixed $value = '', string $deprecated = '', mixed $autoload = null): bool
+    {
+        if (array_key_exists($option, $GLOBALS['cjw_test_options'] ?? [])) {
+            return false;
+        }
+
+        $GLOBALS['cjw_test_options'][ $option ] = $value;
+
+        return true;
+    }
+}
+
 if (! function_exists('wp_get_environment_type')) {
     function wp_get_environment_type(): string
     {
