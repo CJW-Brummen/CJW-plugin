@@ -106,6 +106,12 @@ final class CJW_Form_Builder_Module
             return;
         }
 
+        // Stored now, or every reload before the first "next" counts as
+        // another new session against the cap.
+        if ($session->isNew()) {
+            $session->save($session->get());
+        }
+
         $session->remember();
 
         $this->session = $session;
