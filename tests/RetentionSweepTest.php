@@ -36,6 +36,33 @@ final class RetentionSweepTest extends CJW_TestCase
         return new CJW_Wizard_Submission_Retention($repository ?? new FakeSubmissionRepository());
     }
 
+    public function testAShortPeriodNeverErasesTheSeasonStillToCome(): void
+    {
+        $start = new DateTimeImmutable('+6 months');
+        $this->withSettings([
+            'retention_months' => 3,
+            'start_date' => $start->format('Y-m-d'),
+            'end_date' => $start->modify('+5 days')->format('Y-m-d'),
+        ]);
+
+        $repository = new FakeSubmissionRepository();
+        $repository->seed(2, 'ouder@example.test', $start->format('Y'));
+        $repository->seed(1, 'ouder@example.test', '2000');
+
+        $this->assertSame(1, $this->sweeper($repository)->sweep());
+        $this->assertSame(2, $repository->remaining());
+    }
+
+    public function testTheSeasonExpiresOnceTheCampIsLongEnoughPast(): void
+    {
+        $this->withSettings([ 'retention_months' => 3, 'start_date' => '2020-08-10', 'end_date' => '2020-08-15' ]);
+
+        $repository = new FakeSubmissionRepository();
+        $repository->seed(2, 'ouder@example.test', '2020');
+
+        $this->assertSame(2, $this->sweeper($repository)->sweep());
+    }
+
     public function testRetentionOffMeansNothingIsEverExpired(): void
     {
         $this->withSettings([ 'retention_months' => 0, 'end_date' => '2020-08-15' ]);

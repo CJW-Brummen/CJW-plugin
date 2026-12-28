@@ -62,7 +62,7 @@ interface CJW_Wizard_Submission_Store
      *
      * @return array<int, object>
      */
-    public function get_expired(DateTimeImmutable $before, int $limit = 100): array;
+    public function get_expired(DateTimeImmutable $before, int $limit = 100, string $keepYear = ''): array;
 
     /**
      * Registrations for a camp year or earlier that still hold personal data.
