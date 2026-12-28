@@ -856,12 +856,13 @@ final class CJW_Wizard_Submission_Repository implements CJW_Wizard_Submission_St
      *
      * @param DateTimeImmutable $before Anything older than this is expired.
      * @param int               $limit  Maximum rows to return.
+     * @param string            $keepYear Camp year to leave alone, or '' for none.
      *
      * @return array<int, WP_Post>
      */
-    public function get_expired(DateTimeImmutable $before, int $limit = 100): array
+    public function get_expired(DateTimeImmutable $before, int $limit = 100, string $keepYear = ''): array
     {
-        return get_posts([
+        $args = [
             'post_type' => self::POST_TYPE,
             'post_status' => self::ALL_STATUSES,
             'numberposts' => $limit,
@@ -880,7 +881,24 @@ final class CJW_Wizard_Submission_Repository implements CJW_Wizard_Submission_St
                     'compare' => 'NOT EXISTS',
                 ],
             ],
-        ]);
+        ];
+
+        if ($keepYear !== '') {
+            $args['meta_query'][] = [
+                'relation' => 'OR',
+                [
+                    'key' => self::META_CAMP_YEAR,
+                    'value' => $keepYear,
+                    'compare' => '!=',
+                ],
+                [
+                    'key' => self::META_CAMP_YEAR,
+                    'compare' => 'NOT EXISTS',
+                ],
+            ];
+        }
+
+        return get_posts($args);
     }
 
     /**

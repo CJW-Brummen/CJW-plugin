@@ -114,13 +114,34 @@ final class CJW_Wizard_Submission_Retention
 
         $anonymised = 0;
 
-        foreach ($this->repository->get_expired($cutoff, self::BATCH) as $submission) {
+        foreach ($this->repository->get_expired($cutoff, self::BATCH, $this->protectedYear()) as $submission) {
             if ($this->repository->anonymise((int) $submission->ID)) {
                 ++$anonymised;
             }
         }
 
         return $anonymised;
+    }
+
+    /**
+     * The camp year whose registrations must not be touched yet, or '' when
+     * none. The cut-off alone compares submission dates, so a period shorter
+     * than the sign-up lead time would erase the season before it happened.
+     */
+    private function protectedYear(): string
+    {
+        $camp = cjw_summer_camp();
+        $end = $camp->getEndDate();
+
+        if (! $end instanceof DateTimeImmutable) {
+            return '';
+        }
+
+        $expires = $end->modify('+' . $camp->getRetentionMonths() . ' months');
+
+        return $expires > new DateTimeImmutable('now', wp_timezone())
+            ? CJW_Wizard_Submission_Repository::currentCampYear()
+            : '';
     }
 
     /**
