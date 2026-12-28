@@ -44,7 +44,7 @@ final class CJW_Wizard_Renderer
         $stateData = is_array($state['data'] ?? null) ? $state['data'] : [];
         $visibleStepKeys = CJW_Wizard_Conditions::getVisibleStepKeys($this->config, $stateData);
 
-        echo '<div class="cjw-wizard-container">';
+        echo '<div class="cjw-wizard-container" id="cjw-wizard">';
 
         // A form with no steps is not a finished form. Both used to arrive
         // here as $stepKey === null and take the success branch, which is how
@@ -138,6 +138,14 @@ final class CJW_Wizard_Renderer
             );
         }
 
+        // Enter presses the first submit button in the form, so "next" has to
+        // come before "previous" and before the summary's edit buttons.
+        if ($hasPrevious || $isSummary) {
+            echo '<button type="submit" name="cjw_wizard_action" value="next" class="cjw-default-action" tabindex="-1" aria-hidden="true"></button>';
+        }
+
+        $this->renderErrorSummary($errors);
+
         if ($isSummary) {
             $this->renderSummary($stateData);
         } else {
@@ -160,10 +168,7 @@ final class CJW_Wizard_Renderer
         echo '<div class="cjw-wizard-actions">';
 
         if ($hasPrevious) {
-            // Enter presses the first submit button in the form, so "next" has
-            // to come before "previous". And going back must not be refused
-            // because this step is not filled in yet.
-            echo '<button type="submit" name="cjw_wizard_action" value="next" class="cjw-default-action" tabindex="-1" aria-hidden="true"></button>';
+            // Going back must not be refused because this step is not filled in.
             echo '<button type="submit" name="cjw_wizard_action" value="previous" formnovalidate class="button">' . esc_html((string) $settings['previous_label']) . '</button>';
         }
 
@@ -307,7 +312,7 @@ final class CJW_Wizard_Renderer
         // and reads, at that moment, as the way to get out of paying.
         if (! $awaitingPayment) {
             echo '<div class="cjw-wizard-actions" style="justify-content: center; border:none; padding:0;">';
-            echo '<a href="' . esc_url($this->getResetUrl($token)) . '" class="button">' . esc_html__('Begin Opnieuw', 'cjw') . '</a>';
+            echo '<a href="' . esc_url($this->getResetUrl($token)) . '" class="button">' . esc_html__('Opnieuw beginnen', 'cjw') . '</a>';
             echo '</div>';
         }
         echo '</div>';
@@ -368,16 +373,242 @@ final class CJW_Wizard_Renderer
     }
 
     /**
-     * Renders the summary view.
+     * What was filled in, step by step, with a way back to each step.
      *
-     * @param array $data Current wizard data.
-     * @param array<string, mixed> $data
+     * @param array<string, mixed> $data Current wizard data.
      */
     private function renderSummary(array $data): void
     {
+        $visible = CJW_Wizard_Conditions::getVisibleStepKeys($this->config, $data);
+        $index = -1;
+
         echo '<div class="cjw-wizard-summary">';
-        $this->renderSummaryList($data);
+
+        foreach (($this->config['steps'] ?? []) as $stepKey => $step) {
+            ++$index;
+
+            if (($step['type'] ?? 'default') === 'summary' || ! in_array((string) $stepKey, array_map('strval', $visible), true)) {
+                continue;
+            }
+
+            $label = (string) ($step['label'] ?? $stepKey);
+
+            echo '<section class="cjw-summary-step"><h3>' . esc_html($label) . '</h3>';
+            printf(
+                '<button type="submit" name="cjw_wizard_action" value="edit_%1$d" formnovalidate class="button cjw-summary-edit">%2$s<span class="screen-reader-text"> %3$s</span></button>',
+                absint($index),
+                esc_html__('Wijzig', 'cjw'),
+                esc_html($label)
+            );
+            $this->renderSummaryFields($step['fields'] ?? [], $data);
+            echo '</section>';
+        }
+
         echo '</div>';
+    }
+
+    /**
+     * One definition list for a set of fields; repeater rows get their own.
+     *
+     * @param array<int, array<string, mixed>> $fields
+     * @param array<string, mixed>             $data
+     */
+    private function renderSummaryFields(array $fields, array $data): void
+    {
+        $open = false;
+
+        foreach ($fields as $field) {
+            $type = (string) ($field['type'] ?? 'text');
+            $key = (string) ($field['key'] ?? '');
+
+            if ($key === '' || in_array($type, [ 'heading', 'html' ], true) || ! CJW_Wizard_Conditions::isVisible($field, $data)) {
+                continue;
+            }
+
+            // A group nested inside a row is filled in as one text box, so it is stored as a string.
+            if ($type === 'repeater' && ! is_string($data[ $key ] ?? null)) {
+                if ($open) {
+                    echo '</dl>';
+                    $open = false;
+                }
+
+                $number = 0;
+
+                foreach ((is_array($data[ $key ] ?? null) ? $data[ $key ] : []) as $row) {
+                    if (! is_array($row) || array_filter($row) === []) {
+                        continue;
+                    }
+
+                    ++$number;
+                    echo '<h4>' . esc_html(($field['label'] ?? $key) . ' ' . $number) . '</h4>';
+                    $this->renderSummaryFields($field['fields'] ?? [], [ ...$data, ...$row ]);
+                }
+
+                continue;
+            }
+
+            $text = $this->summaryValue($field, $data[ $key ] ?? null);
+
+            if ($text !== '') {
+                if (! $open) {
+                    echo '<dl>';
+                    $open = true;
+                }
+
+                echo '<dt>' . esc_html((string) ($field['label'] ?? $key)) . '</dt><dd>' . nl2br(esc_html($text)) . '</dd>';
+            }
+
+            // Questions that only appear under the chosen radio option.
+            foreach (($type === 'radio' ? ($field['options'] ?? []) : []) as $option) {
+                $option = $this->normalizeRadioOption($option);
+
+                if ($option['fields'] !== [] && $option['value'] === ($data[ $key ] ?? null)) {
+                    if ($open) {
+                        echo '</dl>';
+                        $open = false;
+                    }
+
+                    $this->renderSummaryFields($option['fields'], $data);
+                }
+            }
+        }
+
+        if ($open) {
+            echo '</dl>';
+        }
+    }
+
+    /**
+     * A stored answer as the parent would say it, not as it is kept.
+     *
+     * @param array<string, mixed> $field
+     */
+    private function summaryValue(array $field, mixed $value): string
+    {
+        $type = (string) ($field['type'] ?? 'text');
+
+        if ($type === 'checkbox') {
+            return $value === '1' ? __('Ja', 'cjw') : __('Nee', 'cjw');
+        }
+
+        if ($type === 'radio' || $type === 'checkbox_group') {
+            $labels = [];
+
+            foreach (($field['options'] ?? []) as $option) {
+                $labels[ $this->normalizeCheckboxOption($option)['value'] ] = $this->normalizeCheckboxOption($option)['label'];
+            }
+
+            return implode(', ', array_map(
+                static fn(mixed $chosen): string => (string) ($labels[ (string) $chosen ] ?? $chosen),
+                array_filter((array) $value, 'is_scalar')
+            ));
+        }
+
+        $text = is_scalar($value) ? trim((string) $value) : '';
+
+        if ($type === 'date' && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $text, $date) === 1) {
+            return "{$date[3]}-{$date[2]}-{$date[1]}";
+        }
+
+        return $text;
+    }
+
+    /**
+     * Everything that went wrong, in one place, each line a link to its field.
+     *
+     * @param array<string, string> $errors
+     */
+    private function renderErrorSummary(array $errors): void
+    {
+        if ($errors === []) {
+            return;
+        }
+
+        $labels = $this->flattenFieldLabels($this->config['steps'] ?? []);
+
+        echo '<div class="cjw-error-summary" role="alert" tabindex="-1">';
+        echo '<p>' . esc_html__('Nog niet alles is goed ingevuld:', 'cjw') . '</p><ul>';
+
+        foreach ($errors as $errorKey => $message) {
+            $parts = explode('.', (string) $errorKey);
+            $name = (string) end($parts);
+
+            if ($errorKey === CJW_Wizard_Privacy_Consent::ERROR_KEY) {
+                echo '<li><a href="#cjw-privacy-consent">' . esc_html($message) . '</a></li>';
+                continue;
+            }
+
+            $id = count($parts) === 1 && isset($this->repeaterKeys()[ $name ])
+                ? 'repeater-' . $name
+                : 'cjw_field_' . implode('_', $parts);
+            $label = (string) ($labels[ $name ] ?? $this->humanizeKey($name));
+
+            // "kinderen.1.voornaam" is the second child's first name.
+            if (count($parts) === 3) {
+                $label = ($labels[ $parts[0] ] ?? $parts[0]) . ' ' . ((int) $parts[1] + 1) . ', ' . $label;
+            }
+
+            echo '<li><a href="#' . esc_attr($id) . '">' . esc_html($label . ': ' . $message) . '</a></li>';
+        }
+
+        echo '</ul></div>';
+    }
+
+    /**
+     * Which field keys are repeating groups.
+     *
+     * @return array<string, true> Keys of the repeating groups.
+     */
+    private function repeaterKeys(): array
+    {
+        $keys = [];
+
+        foreach (($this->config['steps'] ?? []) as $step) {
+            foreach (($step['fields'] ?? []) as $field) {
+                if (($field['type'] ?? '') === 'repeater') {
+                    $keys[ (string) ($field['key'] ?? '') ] = true;
+                }
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
+     * Input type and autofill hint, read from the field's key.
+     *
+     * @return array{0: string, 1: string} Type and autocomplete value.
+     */
+    private function inputHints(string $key, string $type, bool $inRepeater): array
+    {
+        if ($type === 'text' && preg_match('/telefoon|phone|mobiel/', $key) === 1) {
+            $type = 'tel';
+        }
+
+        // Repeated rows are the children: the browser only knows the parent.
+        if ($inRepeater) {
+            return [ $type, 'off' ];
+        }
+
+        $hints = [
+            '/nood/' => 'off',
+            '/email/' => 'email',
+            '/tussenvoegsel/' => 'additional-name',
+            '/voornaam/' => 'given-name',
+            '/achternaam/' => 'family-name',
+            '/telefoon|phone|mobiel/' => 'tel',
+            '/postcode/' => 'postal-code',
+            '/plaats/' => 'address-level2',
+            '/straat|adres/' => 'street-address',
+        ];
+
+        foreach ($hints as $pattern => $hint) {
+            if (preg_match($pattern, $key) === 1) {
+                return [ $type, $hint ];
+            }
+        }
+
+        return [ $type, '' ];
     }
 
     /**
@@ -452,23 +683,37 @@ final class CJW_Wizard_Renderer
             $classes[] = 'cjw-has-error';
         }
 
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- buildConditionAttributes() escapes every attribute value.
-        echo '<div class="' . esc_attr(implode(' ', $classes)) . '" ' . ($isVisible ? '' : 'style="display:none;"') . ' ' . $conditionAttributes . '>';
+        $isGroup = $type === 'radio' || $type === 'checkbox_group';
+        $tag = $isGroup ? 'fieldset' : 'div';
+        $errorId = $inputId . '_error';
+        $hasError = $error !== null && $error !== '';
+        // Both parts are built from escaped values.
+        $describedBy = $hasError ? ' aria-describedby="' . esc_attr($errorId) . '"' : '';
+        $invalid = $hasError ? ' aria-invalid="true"' . $describedBy : '';
 
-        if ($type !== 'checkbox') {
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- buildConditionAttributes() escapes every attribute value.
+        echo '<' . $tag . ($isGroup ? ' id="' . esc_attr($inputId) . '" tabindex="-1"' . $describedBy : '') . ' class="' . esc_attr(implode(' ', $classes)) . '" ' . ($isVisible ? '' : 'style="display:none;"') . ' ' . $conditionAttributes . '>';
+
+        if ($isGroup) {
+            echo '<legend>'
+                . esc_html($label)
+                . ($required ? '<span class="cjw-field-required-mark">*</span>' : '')
+                . '</legend>';
+        } elseif ($type !== 'checkbox') {
             echo '<label for="' . esc_attr($inputId) . '">'
                 . esc_html($label)
                 . ($required ? '<span class="cjw-field-required-mark">*</span>' : '')
                 . '</label>';
         }
 
-        if ($error !== null && $error !== '') {
-            echo '<span class="cjw-error">' . esc_html($error) . '</span>';
+        if ($hasError) {
+            echo '<span class="cjw-error" id="' . esc_attr($errorId) . '">' . esc_html($error) . '</span>';
         }
 
         $requiredAttr = $required ? 'required' : '';
         $fieldValue = is_array($value) ? '' : (string) $value;
 
+        // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- $invalid and $describedBy are built from escaped values above.
         switch ($type) {
             case 'radio':
                 echo '<div class="cjw-radio-group">';
@@ -504,14 +749,14 @@ final class CJW_Wizard_Renderer
                 break;
 
             case 'textarea':
-                echo '<textarea name="' . esc_attr($inputName) . '" id="' . esc_attr($inputId) . '" rows="4" ' . esc_attr($requiredAttr) . '>'
+                echo '<textarea name="' . esc_attr($inputName) . '" id="' . esc_attr($inputId) . '" rows="4" ' . esc_attr($requiredAttr) . $invalid . '>'
                     . esc_textarea(is_array($value) ? '' : (string) $value)
                     . '</textarea>';
                 break;
 
             case 'checkbox':
                 echo '<label>';
-                echo '<input type="checkbox" name="' . esc_attr($inputName) . '" id="' . esc_attr($inputId) . '" value="1" ' . checked($value, '1', false) . ' ' . esc_attr($requiredAttr) . '>';
+                echo '<input type="checkbox" name="' . esc_attr($inputName) . '" id="' . esc_attr($inputId) . '" value="1" ' . checked($value, '1', false) . ' ' . esc_attr($requiredAttr) . $invalid . '>';
                 echo ' ' . esc_html($label) . ($required ? ' *' : '') . '</label>';
                 break;
 
@@ -531,20 +776,20 @@ final class CJW_Wizard_Renderer
                 echo '</div>';
                 break;
 
-            case 'email':
-                echo '<input type="email" name="' . esc_attr($inputName) . '" id="' . esc_attr($inputId) . '" value="' . esc_attr($fieldValue) . '" ' . esc_attr($requiredAttr) . '>';
-                break;
-
-            case 'date':
-                echo '<input type="date" name="' . esc_attr($inputName) . '" id="' . esc_attr($inputId) . '" value="' . esc_attr($fieldValue) . '" ' . esc_attr($requiredAttr) . '>';
-                break;
-
             default:
-                echo '<input type="text" name="' . esc_attr($inputName) . '" id="' . esc_attr($inputId) . '" value="' . esc_attr($fieldValue) . '" ' . esc_attr($requiredAttr) . '>';
+                [ $inputType, $autocomplete ] = $this->inputHints(
+                    $key,
+                    $type === 'email' || $type === 'date' ? $type : 'text',
+                    str_contains($namePrefix, '[')
+                );
+                echo '<input type="' . esc_attr($inputType) . '" name="' . esc_attr($inputName) . '" id="' . esc_attr($inputId) . '" value="' . esc_attr($fieldValue) . '" ' . esc_attr($requiredAttr)
+                    . ($autocomplete !== '' ? ' autocomplete="' . esc_attr($autocomplete) . '"' : '') . $invalid . '>';
                 break;
         }
 
-        echo '</div>';
+        // phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
+
+        echo '</' . $tag . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- 'fieldset' or 'div'.
     }
 
     /**
@@ -567,7 +812,7 @@ final class CJW_Wizard_Renderer
         $groupError = $errors[ $key ] ?? null;
 
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- buildConditionAttributes() escapes every attribute value.
-        echo '<div class="cjw-repeater-container" id="repeater-' . esc_attr($key) . '" data-max-entries="' . esc_attr((string) $maxEntries) . '" ' . ($isVisible ? '' : 'style="display:none;"') . ' ' . $conditionAttributes . '>';
+        echo '<div class="cjw-repeater-container" id="repeater-' . esc_attr($key) . '" tabindex="-1" data-max-entries="' . esc_attr((string) $maxEntries) . '" ' . ($isVisible ? '' : 'style="display:none;"') . ' ' . $conditionAttributes . '>';
         echo '<h4>' . esc_html((string) ($field['label'] ?? $key)) . '</h4>';
 
         if ($groupError !== null && $groupError !== '') {
@@ -579,7 +824,7 @@ final class CJW_Wizard_Renderer
         foreach ($rows as $index => $rowValues) {
             $rowValues = is_array($rowValues) ? $rowValues : [];
             echo '<div class="cjw-repeater-row">';
-            echo '<span class="cjw-remove-repeater-row">&times;</span>';
+            echo '<button type="button" class="cjw-remove-repeater-row" aria-label="' . esc_attr__('Verwijderen', 'cjw') . '">&times;</button>';
 
             foreach (($field['fields'] ?? []) as $subField) {
                 $subKey = (string) ($subField['key'] ?? '');
@@ -599,34 +844,6 @@ final class CJW_Wizard_Renderer
         echo '</div>';
         echo '<button type="button" class="button cjw-add-repeater-row" data-repeater="' . esc_attr($key) . '">' . esc_html__('Voeg nog een toe', 'cjw') . '</button>';
         echo '</div>';
-    }
-
-    /**
-     * Renders nested summary lists.
-     *
-     * @param array $data Current wizard data.
-     * @param array<string, mixed> $data
-     */
-    private function renderSummaryList(array $data): void
-    {
-        $labelMap = $this->flattenFieldLabels($this->config['steps'] ?? []);
-
-        echo '<ul>';
-
-        foreach ($data as $key => $value) {
-            $label = $labelMap[ $key ] ?? $this->humanizeKey((string) $key);
-
-            if (is_array($value)) {
-                echo '<li><strong>' . esc_html($label) . ':</strong>';
-                $this->renderSummaryList($value);
-                echo '</li>';
-                continue;
-            }
-
-            echo '<li><strong>' . esc_html($label) . ':</strong> ' . esc_html((string) $value) . '</li>';
-        }
-
-        echo '</ul>';
     }
 
     /**
@@ -774,7 +991,7 @@ final class CJW_Wizard_Renderer
         // by the URL: a link to a half-filled registration must not resume it.
         unset($token);
 
-        return remove_query_arg([ 'token', 'reset_wizard', '_cjw_reset_nonce' ]);
+        return remove_query_arg([ 'token', 'reset_wizard', '_cjw_reset_nonce' ]) . '#cjw-wizard';
     }
 
     /**

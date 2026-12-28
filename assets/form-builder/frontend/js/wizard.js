@@ -1,10 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
 	const wizardForms = document.querySelectorAll(".cjw-wizard-form");
 
-	function buildInputId(name) {
-		return name.replace(/]\[/g, "_").replace(/[[\]]/g, "_");
-	}
-
 	function getFieldValue(form, fieldPath, relativeTo = null) {
 		// If inside a repeater row, try finding the field in the same row first
 		if (relativeTo) {
@@ -144,27 +140,26 @@ document.addEventListener("DOMContentLoaded", () => {
 	}
 
 	function reindexRepeater(container) {
-		const itemsContainer = container.querySelector(".cjw-repeater-items");
-		const rows = itemsContainer.querySelectorAll(".cjw-repeater-row");
+		const key = container.id.replace(/^repeater-/, "");
+		const rows = container.querySelectorAll(".cjw-repeater-row");
 
 		rows.forEach((row, index) => {
-			row.querySelectorAll("input, select, textarea").forEach((input) => {
-				const name = input.getAttribute("name");
-				if (!name) {
-					return;
-				}
-
-				const newName = name.replace(/\[\d+]/, `[${index}]`);
-				input.setAttribute("name", newName);
-				input.setAttribute("id", buildInputId(newName));
+			row.querySelectorAll("[name]").forEach((input) => {
+				input.name = input.name.replace(/\[\d+]/, `[${index}]`);
 			});
 
-			row.querySelectorAll(".cjw-field").forEach((field) => {
-				const label = field.querySelector("label[for]");
-				const input = field.querySelector("input, select, textarea");
-				if (label && input?.id) {
-					label.setAttribute("for", input.id);
-				}
+			// Only the row number changes, so option ids stay unique.
+			["id", "for", "aria-describedby"].forEach((attribute) => {
+				row.querySelectorAll(`[${attribute}]`).forEach((element) => {
+					const prefix = `cjw_field_${key}_`;
+					const value = element.getAttribute(attribute);
+					if (value.startsWith(prefix)) {
+						element.setAttribute(
+							attribute,
+							prefix + value.slice(prefix.length).replace(/^\d+/, index),
+						);
+					}
+				});
 			});
 		});
 	}
@@ -206,6 +201,20 @@ document.addEventListener("DOMContentLoaded", () => {
 						input.value = "";
 					}
 				});
+
+				// A new row starts without the copied row's complaints.
+				newRow.querySelectorAll(".cjw-error").forEach((error) => {
+					error.remove();
+				});
+				newRow.querySelectorAll(".cjw-has-error").forEach((field) => {
+					field.classList.remove("cjw-has-error");
+				});
+				newRow
+					.querySelectorAll("[aria-invalid], [aria-describedby]")
+					.forEach((element) => {
+						element.removeAttribute("aria-invalid");
+						element.removeAttribute("aria-describedby");
+					});
 
 				itemsContainer.appendChild(newRow);
 				reindexRepeater(container);
@@ -259,6 +268,9 @@ document.addEventListener("DOMContentLoaded", () => {
 			updateConditionalFields(form);
 		});
 	}
+
+	// Read out, and scrolled to, after a step that did not pass.
+	document.querySelector(".cjw-error-summary")?.focus();
 
 	wizardForms.forEach((form) => {
 		form
