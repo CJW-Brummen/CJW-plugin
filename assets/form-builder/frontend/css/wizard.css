@@ -20,6 +20,13 @@
     --cjw-space-xxl: 20px;
     --cjw-radius-md: 6px;
     --cjw-radius-lg: 8px;
+    --cjw-radius-full: 999px;
+    --cjw-space-huge: 40px;
+}
+
+.cjw-default-action {
+    position: absolute;
+    left: -9999px;
 }
 
 .cjw-wizard-container {
@@ -176,6 +183,7 @@
 .cjw-field input[type="date"],
 .cjw-field textarea,
 .cjw-field select {
+    box-sizing: border-box;
     width: 100%;
     padding: 10px 12px;
     border: 1px solid var(--cjw-border);

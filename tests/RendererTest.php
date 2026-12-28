@@ -40,7 +40,12 @@ final class RendererTest extends CJW_TestCase
         );
         $output = (string) ob_get_clean();
 
-        $this->assertStringContainsString('value="previous"', $output);
+        $this->assertStringContainsString('value="previous" formnovalidate', $output);
+        $this->assertLessThan(
+            strpos($output, 'value="previous"'),
+            strpos($output, 'value="next"'),
+            'Enter must go forward.'
+        );
         $this->assertStringContainsString('Terug', $output);
         $this->assertStringContainsString('Samenvatting', $output);
     }
