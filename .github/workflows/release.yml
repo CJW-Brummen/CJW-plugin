@@ -1,0 +1,34 @@
+# Keeps a release pull request open. Merging it bumps the version, tags it and
+# writes CHANGELOG.md.
+#
+# This file is shared verbatim by CJW-theme and CJW-plugin.
+#
+# Needs a RELEASE_PLEASE_TOKEN secret: a fine-grained token with read and write
+# access to Contents, Pull requests and Issues. GITHUB_TOKEN will not do,
+# because pull requests it opens do not start the required checks.
+name: Release
+
+on:
+  push:
+    branches: [ main ]
+
+permissions: {}
+
+concurrency:
+  group: release-please
+
+jobs:
+  release:
+    name: Release PR
+    runs-on: ubuntu-latest
+    env:
+      TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+    steps:
+      - name: Is this configured yet?
+        if: env.TOKEN == ''
+        run: echo "::notice::Release skipped. Add the RELEASE_PLEASE_TOKEN secret to switch it on."
+
+      - uses: googleapis/release-please-action@v5
+        if: env.TOKEN != ''
+        with:
+          token: ${{ env.TOKEN }}

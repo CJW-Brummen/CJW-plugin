@@ -120,7 +120,8 @@ jobs:
             README.md composer.json composer.lock docs eslint.config.js \
             package-lock.json package.json phpcs.xml.dist \
             phpstan-bootstrap.php phpstan.neon.dist \
-            phpunit.xml.dist phpunit-integration.xml.dist tests
+            phpunit.xml.dist phpunit-integration.xml.dist tests \
+            .release-please-manifest.json CHANGELOG.md release-please-config.json
           cd ..
 
           test -f "build/$SENTINEL" || { echo "::error::build/$SENTINEL is missing; refusing to upload."; exit 1; }
