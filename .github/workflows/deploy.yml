@@ -99,8 +99,8 @@ jobs:
       - uses: actions/checkout@v7
         if: steps.config.outputs.configured == 'true'
         with:
-          # workflow_run hands us the default branch, which is what we deploy.
-          ref: main
+          # The commit that passed, not whatever main has moved to since.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Assemble exactly what belongs on the server
         if: steps.config.outputs.configured == 'true'
@@ -139,11 +139,9 @@ jobs:
             chmod 600 ~/.ssh/known_hosts
             echo "HOST_KEY_CHECKING=yes" >> "$GITHUB_ENV"
           else
-            # Without a pinned host key the first connection cannot be
-            # distinguished from a machine-in-the-middle. Allowed, so the very
-            # first deploy is possible, but said out loud every time.
-            echo "::warning::SFTP_KNOWN_HOSTS is not set, so the server's identity is not verified. Add it: ssh-keyscan -p PORT HOST"
-            echo "HOST_KEY_CHECKING=no" >> "$GITHUB_ENV"
+            # Unverified, the password and the upload can go to an impostor.
+            echo "::error::SFTP_KNOWN_HOSTS is not set. Add it: ssh-keyscan -p PORT HOST"
+            exit 1
           fi
 
           if [ -n "$SFTP_KEY" ]; then

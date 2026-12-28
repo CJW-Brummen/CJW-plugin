@@ -132,16 +132,27 @@ final class CJW_Wizard_Submission_Exporter
             exit;
         }
 
-        fputcsv($output, array_map([ self::class, 'escape_csv_cell' ], $headers));
+        self::write_row($output, $headers);
         foreach ($rows as $row) {
-            $csv_row = [];
-            foreach ($headers as $header) {
-                $csv_row[] = self::escape_csv_cell((string) ($row[ $header ] ?? ''));
-            }
-            fputcsv($output, $csv_row);
+            self::write_row($output, array_map(static fn(string $header): string => (string) ($row[ $header ] ?? ''), $headers));
         }
 
         exit;
+    }
+
+    /**
+     * One line of the export.
+     *
+     * Semicolons, because that is what a Dutch Excel splits on. With commas,
+     * "x;=HYPERLINK(...)" went unquoted and unescaped, and Excel made a second
+     * cell of it that was a formula.
+     *
+     * @param resource           $output Open stream.
+     * @param array<int, string> $cells  Raw values.
+     */
+    public static function write_row($output, array $cells): void
+    {
+        fputcsv($output, array_map([ self::class, 'escape_csv_cell' ], $cells), ';', '"', '');
     }
 
     /**

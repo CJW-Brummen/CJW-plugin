@@ -480,7 +480,11 @@ final class CJW_Wizard_Ideal
             return self::outcome(false, false, $status === '' ? 'no-status' : $status);
         }
 
-        return self::outcome(self::recordPaid($submissionId, $paymentId, $payment), false, 'paid');
+        $recorded = self::recordPaid($submissionId, $paymentId, $payment);
+        // Mollie keeps reporting a refunded payment as "paid".
+        $returned = self::recordReturned($submissionId, $paymentId, $payment);
+
+        return self::outcome($recorded || $returned, false, 'paid');
     }
 
     /**
@@ -521,6 +525,38 @@ final class CJW_Wizard_Ideal
 
         CJW_Wizard_Payments::applyStatus($submissionId);
         self::sendConfirmation($submissionId);
+
+        return true;
+    }
+
+    /**
+     * Books money that went back: a refund or a chargeback.
+     *
+     * Mollie reports running totals, so only what is not yet in the ledger is
+     * added.
+     *
+     * @param array<string, mixed> $payment What Mollie answered.
+     *
+     * @return bool Whether this call recorded it.
+     */
+    private static function recordReturned(int $submissionId, string $paymentId, array $payment): bool
+    {
+        $returned = self::centsFrom((string) ($payment['amountRefunded']['value'] ?? ''))
+            + self::centsFrom((string) ($payment['amountChargedBack']['value'] ?? ''));
+        $reference = $paymentId . '/terug';
+
+        foreach (CJW_Wizard_Payments::payments($submissionId) as $row) {
+            if ($row['ref'] === $reference) {
+                $returned += $row['cents'];
+            }
+        }
+
+        if ($returned < 1) {
+            return false;
+        }
+
+        CJW_Wizard_Payments::add($submissionId, -$returned, CJW_Wizard_Payments::METHOD_IDEAL, '', '', $reference);
+        CJW_Wizard_Payments::applyStatus($submissionId);
 
         return true;
     }
