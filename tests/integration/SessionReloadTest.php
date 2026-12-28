@@ -22,7 +22,8 @@ final class SessionReloadTest extends CJW_IntegrationTestCase
         $this->go_to(get_permalink($page));
         $GLOBALS['post'] = get_post($page);
 
-        $module = new CJW_Form_Builder_Module();
+        // Private constructor, and bootstrap_session() needs none of what it builds.
+        $module = (new ReflectionClass(CJW_Form_Builder_Module::class))->newInstanceWithoutConstructor();
         $limit = (new CJW_Wizard_Guard())->sessionLimit();
 
         for ($i = 0; $i <= $limit; $i++) {
