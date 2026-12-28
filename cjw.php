@@ -8,7 +8,7 @@
  * Plugin URI:        https://cjw-brummen.nl/
  * Description:       Zomerkampinstellingen, formulierbouwer en gedeelde services voor CJW Brummen.
  * x-release-please-start-version
- * Version:           2.6.1
+ * Version:           2.6.2
  * x-release-please-end
  * Requires at least: 6.6
  * Requires PHP:      8.5
@@ -29,7 +29,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('CJW_VERSION')) {
-    define('CJW_VERSION', '2.6.1'); // x-release-please-version
+    define('CJW_VERSION', '2.6.2'); // x-release-please-version
 }
 
 if (!defined('CJW_FILE')) {

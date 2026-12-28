@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.6.2](https://github.com/CJW-Brummen/CJW-plugin/compare/v2.6.1...v2.6.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* close spam, CSV injection, refund and deploy gaps ([#66](https://github.com/CJW-Brummen/CJW-plugin/issues/66)) ([89b3021](https://github.com/CJW-Brummen/CJW-plugin/commit/89b3021cca7b4c57433054424a0e9bf09013233a))
+* form navigation, page caching and styling under other themes ([#68](https://github.com/CJW-Brummen/CJW-plugin/issues/68)) ([b6271b2](https://github.com/CJW-Brummen/CJW-plugin/commit/b6271b2b71578e38a994343107f24f066f73e7fe))
+
+
+### Performance Improvements
+
+* load registration meta in one query ([#67](https://github.com/CJW-Brummen/CJW-plugin/issues/67)) ([cca23df](https://github.com/CJW-Brummen/CJW-plugin/commit/cca23df296e82eb54b696c7a61b9b10cffaaaa3c))
+
 ## [2.6.1](https://github.com/CJW-Brummen/CJW-plugin/compare/v2.6.0...v2.6.1) (2026-12-28)
 
 
