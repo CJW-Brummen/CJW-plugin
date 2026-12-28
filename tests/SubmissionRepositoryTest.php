@@ -4,6 +4,18 @@ declare(strict_types=1);
 
 final class SubmissionRepositoryTest extends CJW_TestCase
 {
+    public function testQuotesBackslashesAndNewlinesSurviveStorage(): void
+    {
+        $repository = new CJW_Wizard_Submission_Repository();
+        $data = [ 'allergie' => "Allergisch voor \"pinda\"\nen C:\\noten" ];
+        $config = [ 'steps' => [], 'note' => '<a href="x">voorwaarden</a>' ];
+
+        $id = $repository->save(1, $config, $data);
+
+        $this->assertSame($data, $repository->get_payload($id));
+        $this->assertSame($config, json_decode((string) get_post_meta($id, CJW_Wizard_Submission_Repository::META_SNAPSHOT, true), true));
+    }
+
     public function testFlattenDataUsesDotNotationForNestedArrays(): void
     {
         $repository = new CJW_Wizard_Submission_Repository();
