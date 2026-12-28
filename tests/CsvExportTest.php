@@ -82,4 +82,13 @@ final class CsvExportTest extends CJW_TestCase
     {
         $this->assertSame($value, CJW_Wizard_Submission_Exporter::escape_csv_cell($value));
     }
+
+    public function testASemicolonCannotStartASecondCell(): void
+    {
+        $stream = fopen('php://memory', 'w+b');
+        CJW_Wizard_Submission_Exporter::write_row($stream, [ 'x;=1+1', '=2' ]);
+        rewind($stream);
+
+        $this->assertSame([ 'x;=1+1', "'=2" ], fgetcsv($stream, null, ';', '"', ''));
+    }
 }

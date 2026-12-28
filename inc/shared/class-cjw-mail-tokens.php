@@ -58,8 +58,8 @@ final class CJW_Mail_Tokens
         $camps = [];
 
         foreach ($children as $child) {
-            $name = trim((string) ($child['name'] ?? ''));
-            $camp = trim((string) ($child['camp'] ?? ''));
+            $name = self::quoted((string) ($child['name'] ?? ''), 80);
+            $camp = self::quoted((string) ($child['camp'] ?? ''), 120);
 
             if ($name !== '') {
                 $names[] = $name;
@@ -77,6 +77,19 @@ final class CJW_Mail_Tokens
             '{registration_number}' => $submission_id > 0 ? (string) $submission_id : '',
             ...self::camp(),
         ];
+    }
+
+    /**
+     * A visitor's own words, made safe to mail to an address they chose.
+     *
+     * The form is public and so is the address field: without this, a "child
+     * name" holding a sales pitch and a link is sent from the camp's domain.
+     */
+    private static function quoted(string $value, int $max): string
+    {
+        $value = preg_replace('/\S*(?::\/\/|www\.|\.[a-z]{2,}\b)\S*/iu', '', $value) ?? '';
+
+        return trim(mb_substr(trim($value), 0, $max));
     }
 
     /**

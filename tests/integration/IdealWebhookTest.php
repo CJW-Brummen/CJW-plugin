@@ -263,6 +263,25 @@ final class IdealWebhookTest extends CJW_IntegrationTestCase
         $this->assertSame(12000, CJW_Wizard_Payments::paid($this->submissionId));
     }
 
+    public function testARefundIsBookedOnceAndReopensTheRegistration(): void
+    {
+        $id = $this->given($this->payment());
+        CJW_Wizard_Ideal::process($id);
+
+        $this->given($this->payment([ 'amountRefunded' => [ 'value' => '20.00' ] ]), 200, false);
+        CJW_Wizard_Ideal::process($id);
+        CJW_Wizard_Ideal::process($id);
+
+        $this->assertSame(10000, CJW_Wizard_Payments::paid($this->submissionId));
+
+        $this->given($this->payment([ 'amountRefunded' => [ 'value' => '20.00' ], 'amountChargedBack' => [ 'value' => '100.00' ] ]), 200, false);
+        CJW_Wizard_Ideal::process($id);
+
+        $this->assertSame(0, CJW_Wizard_Payments::paid($this->submissionId));
+        wp_cache_flush();
+        $this->assertSame(CJW_Wizard_Submission_Status::CONFIRMED, get_post_status($this->submissionId));
+    }
+
     /**
      * The attack the design exists to stop: posting an id that was never ours.
      */
