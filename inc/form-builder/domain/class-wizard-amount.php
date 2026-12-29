@@ -67,8 +67,6 @@ final class CJW_Wizard_Amount
      */
     private static function donation(string $raw): int|float
     {
-        // parseAmount() reads a single trailing digit as thousands.
-        $raw = preg_replace('/([.,][0-9])(?![0-9.,])/', '${1}0', $raw) ?? '';
         $cents = max(0, CJW_Wizard_Payments::parseAmount($raw) ?? 0);
 
         return $cents % 100 === 0 ? intdiv($cents, 100) : $cents / 100;

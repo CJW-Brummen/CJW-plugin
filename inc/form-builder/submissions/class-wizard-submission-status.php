@@ -31,6 +31,20 @@ final class CJW_Wizard_Submission_Status
         add_action('init', [ $this, 'register' ]);
         add_action('add_meta_boxes', [ $this, 'register_box' ], 10, 2);
         add_action('save_post_' . CJW_Wizard_Submission_Repository::POST_TYPE, [ $this, 'save' ], 10, 2);
+        add_filter('wp_untrash_post_status', [ $this, 'untrash_status' ], 10, 3);
+    }
+
+    /**
+     * Puts a restored registration back where it was. WordPress would make it
+     * a draft, which no screen here lists.
+     */
+    public function untrash_status(string $new_status, int $post_id, string $previous_status): string
+    {
+        if (get_post_type($post_id) !== CJW_Wizard_Submission_Repository::POST_TYPE) {
+            return $new_status;
+        }
+
+        return self::isKnown($previous_status) ? $previous_status : self::DEFAULT;
     }
 
     /**

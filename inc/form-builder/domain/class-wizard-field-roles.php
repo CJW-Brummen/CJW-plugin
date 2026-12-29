@@ -289,12 +289,15 @@ final class CJW_Wizard_Field_Roles
 
         $rows = [];
 
+        // Consent asked once for the whole family answers for every child.
+        $familyConsent = $other[ self::PHOTO_CONSENT ][''] ?? '';
+
         foreach ($prefixes as $prefix) {
             $row = [
                 'name' => trim(implode(' ', $names[ $prefix ] ?? [])),
                 'birth_date' => $other[ self::BIRTH_DATE ][ $prefix ] ?? '',
                 'camp' => $other[ self::CAMP_TYPE ][ $prefix ] ?? '',
-                'photo_consent' => $other[ self::PHOTO_CONSENT ][ $prefix ] ?? '',
+                'photo_consent' => $other[ self::PHOTO_CONSENT ][ $prefix ] ?? $familyConsent,
             ];
 
             // A row with nothing in it is a repeater slot the parent left blank.

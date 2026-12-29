@@ -281,9 +281,7 @@ final class CJW_Wizard_Birthday_Mailer
     /**
      * Registrations whose retention window is still open.
      *
-     * The window is the retention setting, measured the way the sweep measures
-     * it -- from the end of the camp, so a season's registrations expire
-     * together. A row the sweep is about to anonymise is a row whose birth date
+     * The window is the retention setting, counted back from today. A row the sweep is about to anonymise is a row whose birth date
      * is no longer ours to use, so it is not greeted in the meantime.
      *
      * With retention switched off there is no window to honour, and greeting
@@ -305,9 +303,9 @@ final class CJW_Wizard_Birthday_Mailer
 
         $query = [
             'post_type' => CJW_Wizard_Submission_Repository::POST_TYPE,
-            // Not 'any', which drops this post type's custom statuses, and not
-            // the trash either: a deleted registration is not greeted.
-            'post_status' => array_keys(CJW_Wizard_Submission_Status::all()),
+            // Not 'any', which drops this post type's custom statuses. Neither
+            // a deleted nor a cancelled registration is greeted.
+            'post_status' => CJW_Wizard_Submission_Status::inAllList(),
             'numberposts' => self::BATCH,
             'no_found_rows' => true,
             'date_query' => [

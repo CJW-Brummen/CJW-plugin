@@ -114,7 +114,7 @@ final class CJW_Wizard_Submission_Retention
 
         $anonymised = 0;
 
-        foreach ($this->repository->get_expired($cutoff, self::BATCH, $this->protectedYear()) as $submission) {
+        foreach ($this->repository->get_expired($cutoff, self::BATCH, $this->firstKeptYear()) as $submission) {
             if ($this->repository->anonymise((int) $submission->ID)) {
                 ++$anonymised;
             }
@@ -124,34 +124,37 @@ final class CJW_Wizard_Submission_Retention
     }
 
     /**
-     * The camp year whose registrations must not be touched yet, or '' when
-     * none. The cut-off alone compares submission dates, so a period shorter
-     * than the sign-up lead time would erase the season before it happened.
+     * The oldest camp year whose registrations must not be touched yet, or ''
+     * when retention is not running. Only the configured camp has a known end
+     * date; any other year is assumed to have run until 31 December, because
+     * anonymising cannot be undone and keeping a little longer can.
      */
-    private function protectedYear(): string
+    private function firstKeptYear(): string
     {
-        $camp = cjw_summer_camp();
-        $end = $camp->getEndDate();
+        $cutoff = $this->cutoff();
 
-        if (! $end instanceof DateTimeImmutable) {
+        if (! $cutoff instanceof DateTimeImmutable) {
             return '';
         }
 
-        $expires = $end->modify('+' . $camp->getRetentionMonths() . ' months');
+        $first = (int) $cutoff->format('Y');
+        $end = cjw_summer_camp()->getEndDate();
 
-        return $expires > new DateTimeImmutable('now', wp_timezone())
-            ? CJW_Wizard_Submission_Repository::currentCampYear()
-            : '';
+        if ($end <= $cutoff) {
+            $first = max($first, (int) $end->format('Y') + 1);
+        }
+
+        return (string) $first;
     }
 
     /**
      * The date a submission must predate to be expired, or null when retention
      * is switched off or no camp end date is set.
      *
-     * Measured from the end of the camp rather than from the submission, because
-     * that is the point the data stops being operationally useful: registrations
-     * for one season all expire together, whether they arrived in January or the
-     * week before.
+     * Always counted back from today, never from the end date: next summer's
+     * date, entered early, would otherwise pull the cut-off forward and erase
+     * last season too soon. Which camp years have expired is decided by
+     * firstKeptYear().
      */
     public function cutoff(): ?DateTimeImmutable
     {
@@ -162,26 +165,10 @@ final class CJW_Wizard_Submission_Retention
         $camp = cjw_summer_camp();
         $months = $camp->getRetentionMonths();
 
-        if ($months < 1) {
+        if ($months < 1 || ! $camp->getEndDate() instanceof DateTimeImmutable) {
             return null;
         }
 
-        $end = $camp->getEndDate();
-
-        if (! $end instanceof DateTimeImmutable) {
-            return null;
-        }
-
-        // Measured from the camp end date, or from today if that date is in the
-        // past. Without the second half, a stale end_date would freeze the
-        // cut-off: nobody updates the setting for two years, and the sweep
-        // quietly stops expiring anything while appearing to run fine. Taking
-        // whichever is later keeps retention advancing with the calendar.
-        $now = new DateTimeImmutable('now', wp_timezone());
-        $from = $end > $now ? $end : $now;
-
-        // Submissions before this date belong to a camp that ended at least
-        // `$months` ago, so their retention window has closed.
-        return $from->modify("-{$months} months");
+        return new DateTimeImmutable('now', wp_timezone())->modify("-{$months} months");
     }
 }

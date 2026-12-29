@@ -90,12 +90,12 @@ final class FakeSubmissionRepository implements CJW_Wizard_Submission_Store
         return count(array_filter($this->rows, static fn(array $row): bool => ! $row['anonymised']));
     }
 
-    public function get_expired(DateTimeImmutable $before, int $limit = 100, string $keepYear = ''): array
+    public function get_expired(DateTimeImmutable $before, int $limit = 100, string $keepFromYear = ''): array
     {
         $expired = [];
 
         foreach ($this->rows as $id => $row) {
-            if (! $row['anonymised'] && $row['year'] !== $keepYear) {
+            if (! $row['anonymised'] && ($keepFromYear === '' || (int) $row['year'] < (int) $keepFromYear)) {
                 $expired[] = (object) [ 'ID' => $id ];
             }
         }

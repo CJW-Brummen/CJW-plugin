@@ -114,9 +114,15 @@ final class CJW_Wizard_Children_Table extends WP_List_Table
      */
     private function collect(): array
     {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A list-table filter, not a state change.
+        $status = isset($_REQUEST['cjw_status']) ? sanitize_key(wp_unslash((string) $_REQUEST['cjw_status'])) : '';
+
         $submissions = get_posts([
             'post_type' => CJW_Wizard_Submission_Repository::POST_TYPE,
-            'post_status' => CJW_Wizard_Submission_Status::inAllList(),
+            // Cancelled children are only listed when asked for.
+            'post_status' => $status === CJW_Wizard_Submission_Status::CANCELLED
+                ? [ $status ]
+                : CJW_Wizard_Submission_Status::inAllList(),
             'numberposts' => -1,
             'orderby' => 'date',
             'order' => 'DESC',
