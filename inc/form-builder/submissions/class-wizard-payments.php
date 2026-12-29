@@ -498,16 +498,16 @@ final class CJW_Wizard_Payments
 
         $decimals = substr($clean, $separator + 1);
 
-        // Two digits after the last separator is a decimal fraction; anything
-        // else is a thousands separator -- "1.234" is one thousand, not 1,23.
-        if (strlen($decimals) !== 2) {
+        // One or two digits after the last separator is a decimal fraction;
+        // anything else is a thousands separator -- "1.234" is one thousand.
+        if (strlen($decimals) < 1 || strlen($decimals) > 2) {
             $cents = ((int) preg_replace('/[,.]/', '', $clean)) * 100;
 
             return $negative ? -$cents : $cents;
         }
 
         $whole = (int) preg_replace('/[,.]/', '', substr($clean, 0, $separator));
-        $cents = $whole * 100 + (int) $decimals;
+        $cents = $whole * 100 + (int) str_pad($decimals, 2, '0');
 
         return $negative ? -$cents : $cents;
     }

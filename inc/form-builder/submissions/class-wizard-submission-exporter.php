@@ -109,15 +109,20 @@ final class CJW_Wizard_Submission_Exporter
         // -- '1' from a checkbox, 'Ja' from a radio. Whoever handles the photos
         // reads this file to find out who is not in the pictures, so the answer
         // gets one predictable column with one of two words in it.
-        $headers = [ 'submission_id', 'submitted_at', 'fototoestemming' ];
+        $headers = [ 'submission_id', 'submitted_at', 'inschrijving_status', 'fototoestemming' ];
 
         foreach ($submissions as $submission) {
+            if ($submission->post_status === 'trash') {
+                continue;
+            }
+
             $id = (int) $submission->ID;
             $flat_payload = $this->repository->flatten_data($this->repository->get_payload($id));
             $headers = array_values(array_unique([ ...$headers, ...array_keys($flat_payload) ]));
             $rows[] = [
                 'submission_id' => (string) $id,
                 'submitted_at' => get_post_time('Y-m-d H:i:s', false, $submission),
+                'inschrijving_status' => CJW_Wizard_Submission_Status::label($submission->post_status),
                 'fototoestemming' => self::consentColumn($id),
                 ...$flat_payload,
             ];
