@@ -384,6 +384,8 @@
 						".cjw-radio-option-subfield-list",
 					);
 					if (subfieldList) {
+						// Without this, a field dropped here lands in a throwaway list.
+						normalizedOption.fields ||= [];
 						subfieldList.innerHTML = "";
 						Builder.renderFields(
 							normalizedOption.fields || [],

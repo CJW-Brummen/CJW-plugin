@@ -54,6 +54,13 @@ final class CJW_Wizard_Engine
         $stepKeys = array_keys($this->config['steps'] ?? []);
         $currentIndex = $this->normalizeCurrentIndex($state['step'], $stepKeys);
 
+        // The renderer skips steps the answers hide, so skip them here too, or
+        // the input is checked against a step the parent never saw.
+        while (isset($stepKeys[ $currentIndex ]) && ! CJW_Wizard_Conditions::isVisible($this->config['steps'][ $stepKeys[ $currentIndex ] ], $state['data'])) {
+            ++$currentIndex;
+            $state['step'] = $currentIndex;
+        }
+
         // The form says which step it was rendered for: after the browser's Back
         // button that is an earlier one than the session is on. Never a later one.
         $posted = $input['cjw_wizard_step'] ?? null;

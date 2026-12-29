@@ -53,7 +53,7 @@ final class CJW_Wizard_Config_Normalizer
 
         if (array_is_list($steps)) {
             foreach ($steps as $index => $step) {
-                $stepKey = self::normalizeStepKey($step, 'step_' . ($index + 1));
+                $stepKey = self::addressable(self::normalizeStepKey($step, 'step_' . ($index + 1)), 'step');
                 $normalized[ $stepKey ] = self::normalizeStep($step, $stepKey);
             }
 
@@ -61,7 +61,7 @@ final class CJW_Wizard_Config_Normalizer
         }
 
         foreach ($steps as $key => $step) {
-            $stepKey = self::normalizeStepKey($step, (string) $key);
+            $stepKey = self::addressable(self::normalizeStepKey($step, (string) $key), 'step');
             $normalized[ $stepKey ] = self::normalizeStep($step, $stepKey);
         }
 
@@ -130,7 +130,7 @@ final class CJW_Wizard_Config_Normalizer
             $field = [];
         }
 
-        $key = (string) ($field['key'] ?? $fallbackKey);
+        $key = self::addressable((string) ($field['key'] ?? $fallbackKey), 'field');
         $type = self::normalizeFieldType($field['type'] ?? 'text');
 
         $normalized = [
@@ -276,6 +276,13 @@ final class CJW_Wizard_Config_Normalizer
         $allowed = [ 'text', 'email', 'date', 'checkbox', 'checkbox_group', 'radio', 'textarea', 'heading', 'html', 'repeater' ];
 
         return in_array($type, $allowed, true) ? $type : 'text';
+    }
+
+    private static function addressable(string $key, string $prefix): string
+    {
+        // PHP turns "2" into an integer array key, which strict types and
+        // array spreads both mishandle.
+        return preg_match('/^-?\d+$/', $key) === 1 ? "{$prefix}_{$key}" : $key;
     }
 
     private static function slugify(string $text): string

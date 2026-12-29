@@ -82,7 +82,9 @@
 	// while it is still the generated one.
 	Builder.keyFromLabel = function keyFromLabel(item, label, taken) {
 		item._autoKey ??= /^(field|sub|option|step)_[a-z0-9]{5,7}$/.test(item.key);
-		const base = item._autoKey && Builder.slugify(label);
+		// A digits-only key would be an integer array key in PHP.
+		const base =
+			item._autoKey && Builder.slugify(label).replace(/^-?\d+$/, "key_$&");
 		if (!base) {
 			return;
 		}
