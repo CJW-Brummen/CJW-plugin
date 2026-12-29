@@ -4,7 +4,7 @@ Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.5
 <!-- x-release-please-start-version -->
-Stable tag: 2.6.2
+Stable tag: 2.6.3
 <!-- x-release-please-end -->
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
