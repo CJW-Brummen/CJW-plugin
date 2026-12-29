@@ -25,7 +25,8 @@ final class RendererUsabilityTest extends CJW_TestCase
                             'fields' => [
                                 [ 'type' => 'text', 'key' => 'voornaam', 'label' => 'Voornaam' ],
                                 [ 'type' => 'date', 'key' => 'geboortedatum', 'label' => 'Geboortedatum' ],
-                                [ 'type' => 'repeater', 'key' => 'groep_met', 'label' => 'In de groep bij' ],
+                                [ 'type' => 'heading', 'key' => 'kop', 'label' => 'Persoonlijk' ],
+                                [ 'type' => 'repeater', 'key' => 'groep_met', 'label' => 'In de groep bij', 'fields' => [ [ 'type' => 'text', 'key' => 'naam', 'label' => 'Naam' ] ] ],
                                 [ 'type' => 'radio', 'key' => 'geslacht', 'label' => 'Geslacht', 'options' => [ [ 'value' => 'm', 'label' => 'Jongen' ] ] ],
                             ],
                         ],
@@ -81,6 +82,26 @@ final class RendererUsabilityTest extends CJW_TestCase
         $this->assertMatchesRegularExpression('/name="cjw_field_kinderen\[0\]\[voornaam\]"[^>]*autocomplete="off"/', $html);
         $this->assertStringContainsString('<legend>Geslacht</legend>', $html);
         $this->assertStringContainsString('<button type="button" class="cjw-remove-repeater-row"', $html);
+    }
+
+    public function testHeadingsAndGroupsInsideARowAreNotTextBoxes(): void
+    {
+        $rows = [ [ 'voornaam' => 'Fleur', 'groep_met' => [ [ 'naam' => 'Sam' ], [ 'naam' => 'Noor' ] ] ] ];
+        $html = $this->html([ 'step' => 0, 'data' => [ 'kinderen' => $rows ] ]);
+
+        $this->assertStringContainsString('<h3>Persoonlijk</h3>', $html);
+        $this->assertStringNotContainsString('[kop]', $html);
+        $this->assertStringContainsString('name="cjw_field_kinderen[0][groep_met][1][naam]"', $html);
+        $this->assertStringContainsString('id="repeater-kinderen_0_groep_met" data-name="cjw_field_kinderen[0][groep_met]"', $html);
+
+        $stored = (new CJW_Wizard_Engine($this->config()))->next(
+            [ 'step' => 0, 'data' => [] ],
+            [ 'cjw_wizard_action' => 'next', 'cjw_field_kinderen' => $rows ]
+        );
+        $this->assertSame($rows[0]['groep_met'], $stored['state']['data']['kinderen'][0]['groep_met']);
+
+        $summary = $this->html([ 'step' => 1, 'data' => [ 'kinderen' => $rows ] ]);
+        $this->assertStringContainsString('<dd>Noor</dd>', $summary);
     }
 
     public function testEditGoesBackAndNeverAhead(): void
