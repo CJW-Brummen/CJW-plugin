@@ -996,7 +996,15 @@ final class CJW_Wizard_Ideal
      */
     private static function idempotencyKey(int $submissionId, int $cents): string
     {
-        return sprintf('cjw-%d-%d-%d', $submissionId, $cents, (int) floor(time() / self::REUSE_WINDOW));
+        // The attempt count, or a retry after a cancelled payment gets that
+        // dead payment back from Mollie.
+        return sprintf(
+            'cjw-%d-%d-%d-%d',
+            $submissionId,
+            $cents,
+            (int) floor(time() / self::REUSE_WINDOW),
+            count(self::attempts($submissionId))
+        );
     }
 
     /**

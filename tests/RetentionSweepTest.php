@@ -87,18 +87,33 @@ final class RetentionSweepTest extends CJW_TestCase
         $this->assertNull($this->sweeper()->cutoff());
     }
 
-    public function testTheCutoffIsTheCampEndMinusTheRetentionPeriodWhileTheCampIsStillAhead(): void
+    public function testNextYearsEndDateDoesNotPullTheCutoffForward(): void
     {
-        $end = (new DateTimeImmutable('now'))->modify('+2 months');
+        $end = new DateTimeImmutable('+8 months');
         $this->withSettings([ 'retention_months' => 12, 'end_date' => $end->format('Y-m-d') ]);
 
-        $cutoff = $this->sweeper()->cutoff();
-
-        $this->assertInstanceOf(DateTimeImmutable::class, $cutoff);
         $this->assertSame(
-            $end->modify('-12 months')->format('Y-m-d'),
-            $cutoff->format('Y-m-d')
+            (new DateTimeImmutable('-12 months'))->format('Y-m-d'),
+            $this->sweeper()->cutoff()->format('Y-m-d')
         );
+    }
+
+    public function testAnotherSeasonIsKeptUntilItsYearIsLongEnoughPast(): void
+    {
+        $next = new DateTimeImmutable('+8 months');
+        $this->withSettings([
+            'retention_months' => 12,
+            'start_date' => $next->format('Y-m-d'),
+            'end_date' => $next->format('Y-m-d'),
+        ]);
+
+        // A camp of the year a year ago may have run as late as December.
+        $recent = (new DateTimeImmutable('-12 months'))->format('Y');
+        $repository = new FakeSubmissionRepository();
+        $repository->seed(2, 'ouder@example.test', $recent);
+        $repository->seed(1, 'ouder@example.test', (string) ((int) $recent - 1));
+
+        $this->assertSame(1, $this->sweeper($repository)->sweep());
     }
 
     /**
@@ -147,7 +162,7 @@ final class RetentionSweepTest extends CJW_TestCase
     public function testSweepingAnonymisesExpiredSubmissions(): void
     {
         $repository = new FakeSubmissionRepository();
-        $repository->seed(10, 'ouder@example.test');
+        $repository->seed(10, 'ouder@example.test', '2019');
 
         $this->withSettings([ 'retention_months' => 12, 'end_date' => '2019-08-15' ]);
 
@@ -158,7 +173,7 @@ final class RetentionSweepTest extends CJW_TestCase
     public function testSweepingIsIdempotent(): void
     {
         $repository = new FakeSubmissionRepository();
-        $repository->seed(5, 'ouder@example.test');
+        $repository->seed(5, 'ouder@example.test', '2019');
 
         $this->withSettings([ 'retention_months' => 12, 'end_date' => '2019-08-15' ]);
         $sweeper = $this->sweeper($repository);
@@ -170,7 +185,7 @@ final class RetentionSweepTest extends CJW_TestCase
     public function testASweepIsBatchedSoALongHistoryCannotStallCron(): void
     {
         $repository = new FakeSubmissionRepository();
-        $repository->seed(250, 'ouder@example.test');
+        $repository->seed(250, 'ouder@example.test', '2019');
 
         $this->withSettings([ 'retention_months' => 12, 'end_date' => '2019-08-15' ]);
         $sweeper = $this->sweeper($repository);

@@ -223,6 +223,7 @@ final class PaymentsTest extends CJW_TestCase
             'whole euros' => [ '72', 7200 ],
             'dutch decimal' => [ '72,50', 7250 ],
             'english decimal' => [ '72.50', 7250 ],
+            'one decimal' => [ '72,5', 7250 ],
             'with a currency sign' => [ '€ 72,50', 7250 ],
             'with a thousands dot' => [ '1.234,50', 123450 ],
             'with a thousands comma' => [ '1,234.50', 123450 ],

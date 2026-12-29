@@ -896,6 +896,13 @@ if (! function_exists('is_admin')) {
     }
 }
 
+if (! function_exists('get_post_type')) {
+    function get_post_type(mixed $post = null): string|false
+    {
+        return $GLOBALS['cjw_test_post_type'] ?? false;
+    }
+}
+
 if (! function_exists('get_post')) {
     function get_post(mixed $post = null): ?WP_Post
     {

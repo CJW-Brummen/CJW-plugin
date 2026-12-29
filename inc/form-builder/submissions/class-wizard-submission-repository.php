@@ -276,9 +276,9 @@ final class CJW_Wizard_Submission_Repository implements CJW_Wizard_Submission_St
             // Not 'any'. See ALL_STATUSES: WP_Query expands it to every status
             // that is not exclude_from_search, which silently drops the custom
             // ones this post type actually uses -- so this counted nothing at
-            // all. Trash is left out on purpose here: a deleted registration is
-            // not a child anybody is photographing.
-            'post_status' => array_keys(CJW_Wizard_Submission_Status::all()),
+            // all. Trash and cancelled are left out on purpose: neither is a
+            // child anybody is photographing.
+            'post_status' => CJW_Wizard_Submission_Status::inAllList(),
             // A camp year is a few hundred registrations; this is a ceiling
             // rather than a pagination scheme.
             // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_numberposts -- See above: bounded by the size of a camp year.
@@ -633,7 +633,7 @@ final class CJW_Wizard_Submission_Repository implements CJW_Wizard_Submission_St
 
         return get_posts([
             'post_type' => self::POST_TYPE,
-            'post_status' => self::ALL_STATUSES,
+            'post_status' => CJW_Wizard_Submission_Status::inAllList(),
             'numberposts' => $limit,
             // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Runs once a day on cron, over one camp year.
             'meta_query' => [
@@ -870,11 +870,11 @@ final class CJW_Wizard_Submission_Repository implements CJW_Wizard_Submission_St
      *
      * @param DateTimeImmutable $before Anything older than this is expired.
      * @param int               $limit  Maximum rows to return.
-     * @param string            $keepYear Camp year to leave alone, or '' for none.
+     * @param string            $keepFromYear Camp years from this one on are left alone, or '' for none.
      *
      * @return array<int, WP_Post>
      */
-    public function get_expired(DateTimeImmutable $before, int $limit = 100, string $keepYear = ''): array
+    public function get_expired(DateTimeImmutable $before, int $limit = 100, string $keepFromYear = ''): array
     {
         $args = [
             'post_type' => self::POST_TYPE,
@@ -897,13 +897,14 @@ final class CJW_Wizard_Submission_Repository implements CJW_Wizard_Submission_St
             ],
         ];
 
-        if ($keepYear !== '') {
+        if ($keepFromYear !== '') {
             $args['meta_query'][] = [
                 'relation' => 'OR',
                 [
                     'key' => self::META_CAMP_YEAR,
-                    'value' => $keepYear,
-                    'compare' => '!=',
+                    'value' => $keepFromYear,
+                    'compare' => '<',
+                    'type' => 'NUMERIC',
                 ],
                 [
                     'key' => self::META_CAMP_YEAR,
@@ -1013,10 +1014,7 @@ final class CJW_Wizard_Submission_Repository implements CJW_Wizard_Submission_St
      */
     private function countMatching(array $meta_query): int
     {
-        $statuses = array_values(array_filter(
-            self::ALL_STATUSES,
-            static fn(string $status): bool => $status !== CJW_Wizard_Submission_Status::CANCELLED
-        ));
+        $statuses = array_values(array_diff(self::ALL_STATUSES, [ CJW_Wizard_Submission_Status::CANCELLED, 'trash' ]));
 
         $query = new WP_Query([
             'post_type' => self::POST_TYPE,
@@ -1035,14 +1033,14 @@ final class CJW_Wizard_Submission_Repository implements CJW_Wizard_Submission_St
     /**
      * How many registrations arrived since a moment.
      *
-     * Counts every status including cancelled: the weekly report is about what
-     * came in, and a registration withdrawn on Thursday still happened.
+     * Includes cancelled: the weekly report is about what came in, and a
+     * registration withdrawn on Thursday still happened. Trash does not.
      */
     public function count_since(DateTimeImmutable $since): int
     {
         $query = new WP_Query([
             'post_type' => self::POST_TYPE,
-            'post_status' => self::ALL_STATUSES,
+            'post_status' => array_values(array_diff(self::ALL_STATUSES, [ 'trash' ])),
             'posts_per_page' => 1,
             'fields' => 'ids',
             'no_found_rows' => false,
