@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.6.3](https://github.com/CJW-Brummen/CJW-plugin/compare/v2.6.2...v2.6.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* correct photo consent, retention, payments and registration counts ([#73](https://github.com/CJW-Brummen/CJW-plugin/issues/73)) ([e470570](https://github.com/CJW-Brummen/CJW-plugin/commit/e470570b6c2bfdf656bb01c63c2d683f6b61a72f))
+* handle numeric keys, hidden first steps and dropped radio subfields ([#75](https://github.com/CJW-Brummen/CJW-plugin/issues/75)) ([9289419](https://github.com/CJW-Brummen/CJW-plugin/commit/928941950ff3adf6bd9464db1b5eaac394b458c4))
+* registration data retention, consent, payments and cancelled rows ([e470570](https://github.com/CJW-Brummen/CJW-plugin/commit/e470570b6c2bfdf656bb01c63c2d683f6b61a72f))
+* render headings and nested groups inside repeating rows ([#72](https://github.com/CJW-Brummen/CJW-plugin/issues/72)) ([bbe9aad](https://github.com/CJW-Brummen/CJW-plugin/commit/bbe9aada815195e70a0eff96d21987117ae1f642))
+* stop the registration form and builder losing or changing answers ([#74](https://github.com/CJW-Brummen/CJW-plugin/issues/74)) ([75f650d](https://github.com/CJW-Brummen/CJW-plugin/commit/75f650d354286e19862e061d225316cd2dc9a72f))
+
 ## [2.6.2](https://github.com/CJW-Brummen/CJW-plugin/compare/v2.6.1...v2.6.2) (2026-12-28)
 
 
