@@ -71,4 +71,29 @@ final class FormFlowTest extends CJW_TestCase
     {
         return new CJW_Wizard_Engine(self::CONFIG)->next([ 'step' => $step, 'data' => [] ], $post);
     }
+    public function testAHiddenFirstStepIsSkippedByTheEngineToo(): void
+    {
+        $engine = new CJW_Wizard_Engine([
+            'steps' => [
+                'verborgen' => [ 'fields' => [], 'condition' => [ 'field' => 'x', 'operator' => 'equals', 'value' => 'ja' ] ],
+                'naam' => [ 'fields' => [ [ 'type' => 'text', 'key' => 'voornaam' ] ] ],
+                'einde' => [ 'fields' => [] ],
+            ],
+        ]);
+
+        $result = $engine->next([ 'step' => 0, 'data' => [] ], [ 'cjw_wizard_step' => '1', 'cjw_field_voornaam' => 'Fleur' ]);
+
+        $this->assertSame('Fleur', $result['state']['data']['voornaam'] ?? null);
+        $this->assertSame(2, $result['state']['step']);
+    }
+
+    public function testDigitOnlyKeysStayStrings(): void
+    {
+        $config = CJW_Wizard_Config_Normalizer::normalize([
+            'steps' => [ '2' => [ 'label' => '2', 'fields' => [ [ 'key' => '3', 'type' => 'text' ] ] ] ],
+        ]);
+
+        $this->assertSame([ 'step_2' ], array_keys($config['steps']));
+        $this->assertSame('field_3', $config['steps']['step_2']['fields'][0]['key']);
+    }
 }
