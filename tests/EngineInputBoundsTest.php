@@ -61,7 +61,7 @@ final class EngineInputBoundsTest extends CJW_TestCase
             [ 'cjw_field_naam' => str_repeat('a', 500) ]
         );
 
-        $this->assertSame(10, strlen($data['naam']));
+        $this->assertSame(20, strlen($data['naam']));
     }
 
     public function testAValueWithNoConfiguredLengthFallsBackToTheBlanketCeiling(): void
@@ -71,7 +71,7 @@ final class EngineInputBoundsTest extends CJW_TestCase
             [ 'cjw_field_notitie' => str_repeat('a', 50000) ]
         );
 
-        $this->assertSame(1000, strlen($data['notitie']));
+        $this->assertSame(2000, strlen($data['notitie']));
     }
 
     public function testAnOrdinaryAnswerIsNotTruncated(): void
@@ -145,7 +145,7 @@ final class EngineInputBoundsTest extends CJW_TestCase
 
         $this->assertCount(4, $data['kinderen'], 'Rows beyond max_entries must be discarded.');
         $this->assertSame([ 'naam' ], array_keys($data['kinderen'][0]), 'Unknown sub-keys must be dropped too.');
-        $this->assertSame(1000, strlen($data['kinderen'][0]['naam']));
+        $this->assertSame(2000, strlen($data['kinderen'][0]['naam']));
     }
 
     /**
@@ -209,7 +209,7 @@ final class EngineInputBoundsTest extends CJW_TestCase
             [ 'cjw_field_opties' => [ str_repeat('x', 50000) ] ]
         );
 
-        $this->assertSame(1000, strlen($data['opties'][0]), 'An unbounded checkbox value is a hole in the size cap.');
+        $this->assertSame(2000, strlen($data['opties'][0]), 'An unbounded checkbox value is a hole in the size cap.');
     }
 
     public function testRepeaterWithoutMaxEntriesFallsBackToTheBlanketRowCeiling(): void

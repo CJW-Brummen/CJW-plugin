@@ -78,6 +78,48 @@
 			.replace(/--+/g, "_");
 	};
 
+	// A key is what answers are stored under, so it follows the label only
+	// while it is still the generated one.
+	Builder.keyFromLabel = function keyFromLabel(item, label, taken) {
+		item._autoKey ??= /^(field|sub|option|step)_[a-z0-9]{5,7}$/.test(item.key);
+		const base = item._autoKey && Builder.slugify(label);
+		if (!base) {
+			return;
+		}
+
+		let key = base;
+		for (let number = 2; taken.includes(key); number += 1) {
+			key = `${base}_${number}`;
+		}
+		item.key = key;
+	};
+
+	// Keys that share answers with this field: the whole form, or one repeater row.
+	Builder.takenFieldKeys = function takenFieldKeys(config, field) {
+		const level = (fields = []) =>
+			fields.flatMap((entry) => [
+				entry,
+				...(entry.options || []).flatMap((option) => level(option?.fields)),
+			]);
+		const search = (fields) => {
+			const here = level(fields);
+			if (here.includes(field)) {
+				return here;
+			}
+			for (const entry of here) {
+				const found = entry.type === "repeater" && search(entry.fields);
+				if (found) {
+					return found;
+				}
+			}
+			return null;
+		};
+
+		return (search(config.steps.flatMap((step) => step.fields || [])) || [])
+			.filter((entry) => entry !== field)
+			.map((entry) => entry.key);
+	};
+
 	Builder.getRadioOptionLabel = function getRadioOptionLabel(option) {
 		if (option && typeof option === "object") {
 			return String(option.label || option.value || "");

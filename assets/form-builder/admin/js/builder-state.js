@@ -170,6 +170,7 @@
 			if (item && typeof item === "object") {
 				delete item._uid;
 				delete item._collapsed;
+				delete item._autoKey;
 
 				if (item.condition && !item.condition.field) {
 					delete item.condition;

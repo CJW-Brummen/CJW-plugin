@@ -390,6 +390,8 @@ final class CJW_Form_Builder_Module
                 $completed_now = false;
             }
 
+            $submission_id = 0;
+
             if ($completed_now && ! $is_preview) {
                 // A second copy of this request, sent while the first is still
                 // busy, must not store the child twice.
@@ -407,9 +409,15 @@ final class CJW_Form_Builder_Module
                 $submission_id = $this->submissions->save_submission($wizard_id, $config_data, $state['data'] ?? []);
 
                 if ($submission_id < 1) {
+                    // Nothing was stored: keep the step and the answers for another attempt.
                     $guard->releaseSubmission($session->getToken());
+                    $state['step'] = (int) ($previous_state['step'] ?? 0);
+                    $errors[ CJW_Wizard_Renderer::FORM_ERROR_KEY ] = __('Opslaan is niet gelukt, dus je inschrijving is nog niet binnen. Probeer het nog een keer.', 'cjw');
+                    $completed_now = false;
                 }
+            }
 
+            if ($completed_now && ! $is_preview) {
                 // Before the mails: what was agreed to is part of the
                 // registration, and a mail server having a bad day must not
                 // cost the record of it.

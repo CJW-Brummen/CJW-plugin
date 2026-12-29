@@ -33,7 +33,8 @@
 			element.classList.remove("cjw-drag-target");
 
 			const draggingUid = event.dataTransfer.getData("text/plain");
-			if (draggingUid === field._uid) {
+			// Onto itself or its own subfield: removing it would lose the target.
+			if (draggingUid === field._uid || element.closest(".cjw-dragging")) {
 				return;
 			}
 
@@ -70,7 +71,7 @@
 			event.stopPropagation();
 			zone.classList.remove("cjw-drag-over");
 
-			if (event.target !== zone) {
+			if (event.target !== zone || zone.closest(".cjw-dragging")) {
 				return;
 			}
 
