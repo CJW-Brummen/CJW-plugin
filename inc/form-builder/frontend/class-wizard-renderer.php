@@ -9,6 +9,11 @@ if (!defined('ABSPATH')) {
 final class CJW_Wizard_Renderer
 {
     /**
+     * Error key for something wrong with the form as a whole, not with a field.
+     */
+    public const string FORM_ERROR_KEY = 'cjw_form';
+
+    /**
      * Holds the configuration being rendered.
      *
      * @param array<string, mixed> $config
@@ -112,6 +117,7 @@ final class CJW_Wizard_Renderer
         echo '<form method="post" action="' . esc_url($this->getFormActionUrl($token)) . '" class="cjw-wizard-form">';
         echo '<input type="hidden" name="cjw_wizard_token" value="' . esc_attr($token) . '">';
         wp_nonce_field('cjw_wizard_submit_' . $token, 'cjw_wizard_nonce');
+        echo '<input type="hidden" name="cjw_wizard_step" value="' . absint(array_search($stepKey, $stepKeys, true)) . '">';
 
         // Anti-abuse hidden fields, pre-escaped by CJW_Wizard_Guard::trapFields().
         // Passed in rather than built here so the renderer stays unit-testable
@@ -524,6 +530,11 @@ final class CJW_Wizard_Renderer
             return;
         }
 
+        if (isset($errors[ self::FORM_ERROR_KEY ])) {
+            echo '<div class="cjw-error-summary" role="alert" tabindex="-1"><p>' . esc_html($errors[ self::FORM_ERROR_KEY ]) . '</p></div>';
+            return;
+        }
+
         $labels = $this->flattenFieldLabels($this->config['steps'] ?? []);
 
         echo '<div class="cjw-error-summary" role="alert" tabindex="-1">';
@@ -715,6 +726,7 @@ final class CJW_Wizard_Renderer
 
         $requiredAttr = $required ? 'required' : '';
         $fieldValue = is_array($value) ? '' : (string) $value;
+        $maxLength = CJW_Wizard_Engine::maxLength($field);
 
         // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- $invalid and $describedBy are built from escaped values above.
         switch ($type) {
@@ -752,7 +764,7 @@ final class CJW_Wizard_Renderer
                 break;
 
             case 'textarea':
-                echo '<textarea name="' . esc_attr($inputName) . '" id="' . esc_attr($inputId) . '" rows="4" ' . esc_attr($requiredAttr) . $invalid . '>'
+                echo '<textarea name="' . esc_attr($inputName) . '" id="' . esc_attr($inputId) . '" rows="4" maxlength="' . absint($maxLength) . '" ' . esc_attr($requiredAttr) . $invalid . '>'
                     . esc_textarea(is_array($value) ? '' : (string) $value)
                     . '</textarea>';
                 break;
@@ -786,6 +798,7 @@ final class CJW_Wizard_Renderer
                     str_contains($namePrefix, '[')
                 );
                 echo '<input type="' . esc_attr($inputType) . '" name="' . esc_attr($inputName) . '" id="' . esc_attr($inputId) . '" value="' . esc_attr($fieldValue) . '" ' . esc_attr($requiredAttr)
+                    . ($inputType !== 'date' ? ' maxlength="' . absint($maxLength) . '"' : '')
                     . ($autocomplete !== '' ? ' autocomplete="' . esc_attr($autocomplete) . '"' : '') . $invalid . '>';
                 break;
         }

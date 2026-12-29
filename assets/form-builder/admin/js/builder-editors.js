@@ -159,7 +159,7 @@
 							<span class="dashicons dashicons-no cjw-remove-radio-option"></span>
 						</div>
 						<div class="cjw-radio-option-subfields">
-							<div class="cjw-radio-option-subfield-list" data-parent-uid="${optionUid}">
+							<div class="cjw-radio-option-subfield-list" data-parent-uid="${Builder.escapeHtml(optionUid)}">
 								${fields.length === 0 ? '<p class="cjw-help-text">Geen subvelden.</p>' : ""}
 							</div>
 						</div>
@@ -227,7 +227,7 @@
 					<strong>Subvelden</strong>
 					<button type="button" class="button cjw-add-subfield">Voeg subveld toe</button>
 				</div>
-				<div class="cjw-subfield-list" data-parent-uid="${field._uid}"></div>
+				<div class="cjw-subfield-list" data-parent-uid="${Builder.escapeHtml(field._uid)}"></div>
 			</div>
 		`;
 	};

@@ -53,6 +53,16 @@ final class CJW_Wizard_Engine
         $state = $this->normalizeState($state);
         $stepKeys = array_keys($this->config['steps'] ?? []);
         $currentIndex = $this->normalizeCurrentIndex($state['step'], $stepKeys);
+
+        // The form says which step it was rendered for: after the browser's Back
+        // button that is an earlier one than the session is on. Never a later one.
+        $posted = $input['cjw_wizard_step'] ?? null;
+
+        if (is_numeric($posted) && (int) $posted >= 0 && (int) $posted < $currentIndex) {
+            $currentIndex = (int) $posted;
+            $state['step'] = $currentIndex;
+        }
+
         $currentStep = $stepKeys[ $currentIndex ] ?? null;
 
         if ($currentStep === null) {
@@ -233,13 +243,27 @@ final class CJW_Wizard_Engine
             return '';
         }
 
-        $string = (string) $value;
-        $configured = (int) ($field['max_length'] ?? 0);
-        $limit = $configured > 0
-            ? $configured
-            : max(1, (int) apply_filters('cjw_wizard_default_max_length', self::DEFAULT_MAX_LENGTH));
+        // The browser counts a line break as one character, but posts two.
+        $string = str_replace("\r\n", "\n", (string) $value);
+        // Kept well over the limit, so the validator refuses a long answer
+        // instead of it being cut off unnoticed. Still bounded for storage.
+        $limit = 2 * self::maxLength($field);
 
         return function_exists('mb_substr') ? mb_substr($string, 0, $limit) : substr($string, 0, $limit);
+    }
+
+    /**
+     * The longest answer a field accepts.
+     *
+     * @param array<string, mixed> $field
+     */
+    public static function maxLength(array $field): int
+    {
+        $configured = (int) ($field['max_length'] ?? 0);
+
+        return $configured > 0
+            ? $configured
+            : max(1, (int) apply_filters('cjw_wizard_default_max_length', self::DEFAULT_MAX_LENGTH));
     }
 
     /**

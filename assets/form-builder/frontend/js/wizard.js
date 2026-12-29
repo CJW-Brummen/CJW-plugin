@@ -2,28 +2,39 @@ document.addEventListener("DOMContentLoaded", () => {
 	const wizardForms = document.querySelectorAll(".cjw-wizard-form");
 
 	function getFieldValue(form, fieldPath, relativeTo = null) {
-		// If inside a repeater row, try finding the field in the same row first
-		if (relativeTo) {
-			const row = relativeTo.closest(".cjw-repeater-row");
-			if (row) {
-				const inputs = row.querySelectorAll("input, select, textarea");
-				for (const input of inputs) {
-					const name = input.getAttribute("name") || "";
-					if (name.endsWith(`[${fieldPath}]`)) {
-						if (input.type === "checkbox") {
-							return input.checked ? input.value || "1" : "";
-						}
-						if (input.type === "radio") {
-							if (input.checked) return input.value;
-							continue;
-						}
-						return input.value;
-					}
-				}
+		// Inside repeater rows: the own row first, then the rows around it.
+		for (
+			let row = relativeTo?.closest(".cjw-repeater-row");
+			row;
+			row = row.parentElement.closest(".cjw-repeater-row")
+		) {
+			const inputs = Array.from(row.querySelectorAll("input, select, textarea"));
+			const named = (suffix) =>
+				inputs.filter((input) =>
+					(input.getAttribute("name") || "").endsWith(suffix),
+				);
+
+			const group = named(`[${fieldPath}][]`);
+			if (group.length > 0) {
+				return group.filter((box) => box.checked).map((box) => box.value);
 			}
+
+			const [first, ...others] = named(`[${fieldPath}]`);
+			if (!first) {
+				continue;
+			}
+			if (first.type === "checkbox") {
+				return first.checked ? first.value || "1" : "";
+			}
+			if (first.type === "radio") {
+				return [first, ...others].find((radio) => radio.checked)?.value ?? "";
+			}
+			return first.value;
 		}
 
-		const directName = `cjw_field_${fieldPath}`;
+		// "kinderen.0.voornaam" is named cjw_field_kinderen[0][voornaam].
+		const [head, ...rest] = fieldPath.split(".");
+		const directName = `cjw_field_${head}${rest.map((part) => `[${part}]`).join("")}`;
 		let fields = form.querySelectorAll(`[name="${CSS.escape(directName)}"]`);
 
 		if (fields.length === 0) {
@@ -33,7 +44,7 @@ document.addEventListener("DOMContentLoaded", () => {
 		}
 
 		if (fields.length === 0) {
-			return "";
+			return null;
 		}
 
 		const firstField = fields[0];
@@ -111,31 +122,44 @@ document.addEventListener("DOMContentLoaded", () => {
 			const operator =
 				element.getAttribute("data-condition-operator") || "equals";
 			const expectedValue = element.getAttribute("data-condition-value") || "";
-			const isVisible = matchesCondition(
-				getFieldValue(form, field, element),
+			const actualValue = getFieldValue(form, field, element);
+
+			// Not on this step: the server has the answer and already decided.
+			if (actualValue === null) {
+				return;
+			}
+
+			element.style.display = matchesCondition(
+				actualValue,
 				operator,
 				expectedValue,
-			);
+			)
+				? ""
+				: "none";
+		});
 
-			element.style.display = isVisible ? "" : "none";
+		// After all of them: a field inside a hidden block stays optional.
+		form.querySelectorAll("input, select, textarea").forEach((input) => {
+			if (input.type === "hidden") {
+				return;
+			}
 
-			element.querySelectorAll("input, select, textarea").forEach((input) => {
-				if (input.type === "hidden") {
-					return;
+			let hidden = false;
+			for (let node = input; node && node !== form; node = node.parentElement) {
+				hidden ||= node.style.display === "none";
+			}
+
+			if (!hidden) {
+				if (input.dataset.wasRequired === "1") {
+					input.required = true;
 				}
+				return;
+			}
 
-				if (isVisible) {
-					if (input.dataset.wasRequired === "1") {
-						input.required = true;
-					}
-					return;
-				}
-
-				if (input.required) {
-					input.dataset.wasRequired = "1";
-				}
-				input.required = false;
-			});
+			if (input.required) {
+				input.dataset.wasRequired = "1";
+			}
+			input.required = false;
 		});
 	}
 

@@ -85,6 +85,17 @@ final class CJW_Wizard_Validator
             return;
         }
 
+        // "X_bevestigen" repeats X, from this step or an earlier one.
+        if (str_ends_with($key, '_bevestigen')) {
+            $original = substr($key, 0, -strlen('_bevestigen'));
+            $expected = $submittedData[ $original ] ?? $allData[ $original ] ?? null;
+
+            if (is_string($expected) && ! $this->isRepeatOf($value, $expected, $type)) {
+                $errors[ "{$prefix}{$key}" ] = __('Dit komt niet overeen met wat je hierboven invulde.', 'cjw');
+                return;
+            }
+        }
+
         if (CJW_Wizard_Conditions::isEmptyValue($value)) {
             return;
         }
@@ -95,7 +106,9 @@ final class CJW_Wizard_Validator
             case 'email':
                 if (! is_email($stringValue)) {
                     $errors[ "{$prefix}{$key}" ] = __('Voer een geldig e-mailadres in.', 'cjw');
+                    break;
                 }
+                $this->validateLength($component, $stringValue, $errors, "{$prefix}{$key}");
                 break;
 
             case 'date':
@@ -191,6 +204,17 @@ final class CJW_Wizard_Validator
     }
 
     /**
+     * Whether a confirmation matches its original; e-mail ignores capitals.
+     */
+    private function isRepeatOf(mixed $value, string $original, string $type): bool
+    {
+        $value = is_scalar($value) ? trim((string) $value) : '';
+        $original = trim($original);
+
+        return $type === 'email' ? strcasecmp($value, $original) === 0 : $value === $original;
+    }
+
+    /**
      * Validates min/max lengths for text-like fields.
      *
      * @param array                $component Field configuration.
@@ -204,7 +228,7 @@ final class CJW_Wizard_Validator
     {
         $length = function_exists('mb_strlen') ? mb_strlen($value) : strlen($value);
         $minLength = (int) ($component['min_length'] ?? 0);
-        $maxLength = (int) ($component['max_length'] ?? 0);
+        $maxLength = CJW_Wizard_Engine::maxLength($component);
 
         if ($minLength > 0 && $length < $minLength) {
             $errors[ $errorKey ] = sprintf(
@@ -215,7 +239,7 @@ final class CJW_Wizard_Validator
             return;
         }
 
-        if ($maxLength > 0 && $length > $maxLength) {
+        if ($length > $maxLength) {
             $errors[ $errorKey ] = sprintf(
                 /* translators: %d is the maximum number of characters. */
                 __('Gebruik maximaal %d tekens.', 'cjw'),

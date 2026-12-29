@@ -206,7 +206,14 @@ if (! function_exists('esc_textarea')) {
 if (! function_exists('wp_kses_post')) {
     function wp_kses_post(string $text): string
     {
-        return $text;
+        return preg_replace('#<script\b.*?</script>#is', '', $text) ?? '';
+    }
+}
+
+if (! function_exists('map_deep')) {
+    function map_deep(mixed $value, callable $callback): mixed
+    {
+        return is_array($value) ? array_map(static fn(mixed $item): mixed => map_deep($item, $callback), $value) : $callback($value);
     }
 }
 

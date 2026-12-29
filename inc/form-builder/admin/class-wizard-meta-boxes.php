@@ -213,11 +213,13 @@ final class CJW_Wizard_Meta_Boxes
         }
 
         if (isset($_POST['_cjw_wizard_config'])) {
-            $json = wp_kses_post(wp_unslash((string) $_POST['_cjw_wizard_config']));
-            $decoded = json_decode($json, true);
+            // Decoded before sanitising: kses over raw JSON breaks its quoting.
+            // Objects stay objects, so the re-encoded shape matches what came in.
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitize_config() does this after decoding.
+            $decoded = json_decode(wp_unslash((string) $_POST['_cjw_wizard_config']));
 
-            if (is_array($decoded) && isset($decoded['steps'])) {
-                update_post_meta($post_id, '_cjw_wizard_config', wp_slash($json));
+            if ($decoded instanceof stdClass && isset($decoded->steps)) {
+                update_post_meta($post_id, '_cjw_wizard_config', wp_slash((string) wp_json_encode($this->sanitize_config($decoded))));
             }
         }
 
@@ -230,6 +232,32 @@ final class CJW_Wizard_Meta_Boxes
             CJW_Wizard_Settings::META_KEY,
             $this->settings->sanitize($raw_settings)
         );
+    }
+
+    /**
+     * Only the label of an "html" block is printed as HTML. Every other string
+     * is escaped where it is shown, and is stored as typed.
+     */
+    private function sanitize_config(mixed $node): mixed
+    {
+        if (is_array($node)) {
+            return array_map($this->sanitize_config(...), $node);
+        }
+
+        if (! $node instanceof stdClass) {
+            return $node;
+        }
+
+        foreach (get_object_vars($node) as $key => $value) {
+            $node->$key = $this->sanitize_config($value);
+        }
+
+        if (($node->type ?? null) === 'html' && isset($node->label)) {
+            // A label may also be a map of locale => text.
+            $node->label = map_deep($node->label, static fn(mixed $text): mixed => is_string($text) ? wp_kses_post($text) : $text);
+        }
+
+        return $node;
     }
 
     private function render_text_setting(string $key, string $label, string $value, string $description = ''): void

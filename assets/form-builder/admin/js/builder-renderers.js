@@ -35,7 +35,7 @@
 					explanation:
 						"Toon deze stap alleen als een eerder veld aan deze regel voldoet.",
 				})}
-				<div class="cjw-step-field-list" data-parent-uid="${step._uid}"></div>
+				<div class="cjw-step-field-list" data-parent-uid="${Builder.escapeHtml(step._uid)}"></div>
 			</div>
 		`;
 
@@ -56,7 +56,13 @@
 			.querySelector(".cjw-step-label")
 			.addEventListener("input", (event) => {
 				step.label = event.target.value;
-				step.key = Builder.slugify(step.label) || step.key;
+				Builder.keyFromLabel(
+					step,
+					step.label,
+					context.config.steps
+						.filter((other) => other !== step)
+						.map((other) => other.key),
+				);
 				context.syncData();
 			});
 
@@ -141,7 +147,7 @@
 				<div class="cjw-field-info">
 					<span class="dashicons dashicons-move cjw-drag-handle"></span>
 					${showCaret ? `<span class="dashicons dashicons-arrow-${field._collapsed ? "right" : "down"} cjw-toggle-collapse"></span>` : "<span></span>"}
-					<span class="cjw-item-badge cjw-item-badge-field cjw-item-badge-${field.type}">${fieldTypeLabel}</span>
+					<span class="cjw-item-badge cjw-item-badge-field cjw-item-badge-${Builder.escapeHtml(field.type)}">${fieldTypeLabel}</span>
 					<input type="text" class="cjw-field-label" value="${Builder.escapeHtml(field.label || "")}" placeholder="Label/Tekst">
 					<select class="cjw-field-type">
 						${Object.entries(Builder.FIELD_FEATURES)
@@ -212,7 +218,11 @@
 			.querySelector(".cjw-field-label")
 			.addEventListener("input", (event) => {
 				field.label = event.target.value;
-				field.key = Builder.slugify(field.label) || field.key;
+				Builder.keyFromLabel(
+					field,
+					field.label,
+					Builder.takenFieldKeys(context.config, field),
+				);
 				context.syncData();
 			});
 
@@ -309,10 +319,17 @@
 					optionElement
 						.querySelector(".cjw-radio-option-label")
 						.addEventListener("input", (event) => {
-							normalizedOption.label = event.target.value;
-							if (!normalizedOption.value) {
+							// The stored value (and price) follows until set apart.
+							if (
+								!normalizedOption.value ||
+								normalizedOption.value === normalizedOption.label
+							) {
 								normalizedOption.value = event.target.value;
+								optionElement.querySelector(
+									".cjw-radio-option-value",
+								).value = event.target.value;
 							}
+							normalizedOption.label = event.target.value;
 							context.syncData();
 						});
 
@@ -413,10 +430,17 @@
 					optionElement
 						.querySelector(".cjw-checkbox-group-option-label")
 						.addEventListener("input", (event) => {
-							normalizedOption.label = event.target.value;
-							if (!normalizedOption.value) {
+							// The stored value (and price) follows until set apart.
+							if (
+								!normalizedOption.value ||
+								normalizedOption.value === normalizedOption.label
+							) {
 								normalizedOption.value = event.target.value;
+								optionElement.querySelector(
+									".cjw-checkbox-group-option-value",
+								).value = event.target.value;
 							}
+							normalizedOption.label = event.target.value;
 							context.syncData();
 						});
 
