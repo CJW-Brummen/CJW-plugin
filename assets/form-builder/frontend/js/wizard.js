@@ -139,21 +139,33 @@ document.addEventListener("DOMContentLoaded", () => {
 		});
 	}
 
+	// Rows of this group only, not of a group nested inside one of them.
+	function ownRows(container) {
+		return Array.from(
+			container.querySelectorAll(
+				":scope > .cjw-repeater-items > .cjw-repeater-row",
+			),
+		);
+	}
+
 	function reindexRepeater(container) {
-		const key = container.id.replace(/^repeater-/, "");
-		const rows = container.querySelectorAll(".cjw-repeater-row");
+		// Only the row number of this group changes, so option ids stay unique.
+		const name = `${container.dataset.name}[`;
+		const path = container.id.replace(/^repeater-/, "");
+		const prefixes = {
+			name: [name],
+			"data-name": [name],
+			id: [`cjw_field_${path}_`, `repeater-${path}_`],
+			for: [`cjw_field_${path}_`],
+			"aria-describedby": [`cjw_field_${path}_`],
+		};
 
-		rows.forEach((row, index) => {
-			row.querySelectorAll("[name]").forEach((input) => {
-				input.name = input.name.replace(/\[\d+]/, `[${index}]`);
-			});
-
-			// Only the row number changes, so option ids stay unique.
-			["id", "for", "aria-describedby"].forEach((attribute) => {
+		ownRows(container).forEach((row, index) => {
+			Object.entries(prefixes).forEach(([attribute, starts]) => {
 				row.querySelectorAll(`[${attribute}]`).forEach((element) => {
-					const prefix = `cjw_field_${key}_`;
 					const value = element.getAttribute(attribute);
-					if (value.startsWith(prefix)) {
+					const prefix = starts.find((start) => value.startsWith(start));
+					if (prefix) {
 						element.setAttribute(
 							attribute,
 							prefix + value.slice(prefix.length).replace(/^\d+/, index),
@@ -165,22 +177,21 @@ document.addEventListener("DOMContentLoaded", () => {
 	}
 
 	function wireRepeaterButtons(form) {
-		form.querySelectorAll(".cjw-add-repeater-row").forEach((button) => {
-			button.addEventListener("click", (event) => {
-				event.preventDefault();
-				const repeaterId = button.getAttribute("data-repeater");
-				const container = form.querySelector(
-					`#repeater-${CSS.escape(repeaterId)}`,
+		// Delegated, so the button in a copied row works too.
+		form.addEventListener("click", (event) => {
+			const button = event.target.closest(".cjw-add-repeater-row");
+			if (!button) {
+				return;
+			}
+
+			event.preventDefault();
+			const container = button.closest(".cjw-repeater-container");
+				const itemsContainer = container.querySelector(
+					":scope > .cjw-repeater-items",
 				);
-
-				if (!container) {
-					return;
-				}
-
-				const itemsContainer = container.querySelector(".cjw-repeater-items");
 				const maxEntries =
 					parseInt(container.getAttribute("data-max-entries"), 10) || 0;
-				const rows = itemsContainer.querySelectorAll(".cjw-repeater-row");
+				const rows = ownRows(container);
 
 				if (maxEntries > 0 && rows.length >= maxEntries) {
 					alert(`Maximaal ${maxEntries} toegestaan.`);
@@ -202,6 +213,15 @@ document.addEventListener("DOMContentLoaded", () => {
 					}
 				});
 
+				// A repeating group inside it starts with a single row again.
+				newRow.querySelectorAll(".cjw-repeater-container").forEach((nested) => {
+					ownRows(nested).slice(1).forEach((row) => {
+						row.remove();
+					});
+					nested.querySelector(":scope > .cjw-add-repeater-row").style.display =
+						"";
+				});
+
 				// A new row starts without the copied row's complaints.
 				newRow.querySelectorAll(".cjw-error").forEach((error) => {
 					error.remove();
@@ -220,14 +240,9 @@ document.addEventListener("DOMContentLoaded", () => {
 				reindexRepeater(container);
 				updateConditionalFields(form);
 
-				if (
-					maxEntries > 0 &&
-					itemsContainer.querySelectorAll(".cjw-repeater-row").length >=
-						maxEntries
-				) {
+				if (maxEntries > 0 && ownRows(container).length >= maxEntries) {
 					button.style.display = "none";
 				}
-			});
 		});
 
 		form.addEventListener("click", (event) => {
@@ -242,10 +257,7 @@ document.addEventListener("DOMContentLoaded", () => {
 				return;
 			}
 
-			const itemsContainer = container.querySelector(".cjw-repeater-items");
-			const rows = itemsContainer.querySelectorAll(".cjw-repeater-row");
-
-			if (rows.length <= 1) {
+			if (ownRows(container).length <= 1) {
 				alert("Je moet minimaal één item invullen.");
 				return;
 			}
@@ -253,14 +265,15 @@ document.addEventListener("DOMContentLoaded", () => {
 			row.remove();
 			reindexRepeater(container);
 
-			const addButton = container.querySelector(".cjw-add-repeater-row");
+			const addButton = container.querySelector(
+				":scope > .cjw-add-repeater-row",
+			);
 			const maxEntries =
 				parseInt(container.getAttribute("data-max-entries"), 10) || 0;
 			if (
 				addButton &&
 				(maxEntries === 0 ||
-					itemsContainer.querySelectorAll(".cjw-repeater-row").length <
-						maxEntries)
+					ownRows(container).length < maxEntries)
 			) {
 				addButton.style.display = "inline-block";
 			}

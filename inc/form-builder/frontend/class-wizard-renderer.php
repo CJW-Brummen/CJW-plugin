@@ -538,13 +538,13 @@ final class CJW_Wizard_Renderer
                 continue;
             }
 
-            $id = count($parts) === 1 && isset($this->repeaterKeys()[ $name ])
-                ? 'repeater-' . $name
+            $id = isset($this->repeaterKeys($this->config['steps'] ?? [])[ $name ])
+                ? 'repeater-' . implode('_', $parts)
                 : 'cjw_field_' . implode('_', $parts);
             $label = (string) ($labels[ $name ] ?? $this->humanizeKey($name));
 
             // "kinderen.1.voornaam" is the second child's first name.
-            if (count($parts) === 3) {
+            if (count($parts) >= 3) {
                 $label = ($labels[ $parts[0] ] ?? $parts[0]) . ' ' . ((int) $parts[1] + 1) . ', ' . $label;
             }
 
@@ -555,20 +555,22 @@ final class CJW_Wizard_Renderer
     }
 
     /**
-     * Which field keys are repeating groups.
+     * Which field keys are repeating groups, at any depth.
      *
-     * @return array<string, true> Keys of the repeating groups.
+     * @param array<int|string, mixed> $nodes Steps or fields.
+     *
+     * @return array<string, true>
      */
-    private function repeaterKeys(): array
+    private function repeaterKeys(array $nodes): array
     {
         $keys = [];
 
-        foreach (($this->config['steps'] ?? []) as $step) {
-            foreach (($step['fields'] ?? []) as $field) {
-                if (($field['type'] ?? '') === 'repeater') {
-                    $keys[ (string) ($field['key'] ?? '') ] = true;
-                }
+        foreach ($nodes as $node) {
+            if (($node['type'] ?? '') === 'repeater') {
+                $keys[ (string) ($node['key'] ?? '') ] = true;
             }
+
+            $keys += $this->repeaterKeys($node['fields'] ?? []);
         }
 
         return $keys;
@@ -630,27 +632,6 @@ final class CJW_Wizard_Renderer
         $isVisible = CJW_Wizard_Conditions::isVisible($field, $data);
         $conditionAttributes = $this->buildConditionAttributes($field);
 
-        if ($type === 'repeater') {
-            $this->renderRepeater($field, $value, $data, $errors);
-            return;
-        }
-
-        if ($type === 'heading') {
-            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- buildConditionAttributes() escapes every attribute value.
-            echo '<div class="cjw-field cjw-field-heading" ' . ($isVisible ? '' : 'style="display:none;"') . ' ' . $conditionAttributes . '>';
-            echo '<h3>' . esc_html((string) ($field['label'] ?? '')) . '</h3>';
-            echo '</div>';
-            return;
-        }
-
-        if ($type === 'html') {
-            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- buildConditionAttributes() escapes every attribute value.
-            echo '<div class="cjw-field cjw-field-html" ' . ($isVisible ? '' : 'style="display:none;"') . ' ' . $conditionAttributes . '>';
-            echo '<div class="cjw-html-content">' . wp_kses_post((string) ($field['label'] ?? '')) . '</div>';
-            echo '</div>';
-            return;
-        }
-
         $this->renderField($field, $value, $error, $namePrefix, $data, $errors);
     }
 
@@ -677,6 +658,28 @@ final class CJW_Wizard_Renderer
         $inputId = $this->buildInputId($inputName);
         $isVisible = CJW_Wizard_Conditions::isVisible($field, $data);
         $conditionAttributes = $this->buildConditionAttributes($field);
+
+        // Here rather than in renderComponent(), so that repeater rows get these too.
+        if ($type === 'repeater') {
+            $this->renderRepeater($field, $value, $data, $errors, $namePrefix);
+            return;
+        }
+
+        if ($type === 'heading') {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- buildConditionAttributes() escapes every attribute value.
+            echo '<div class="cjw-field cjw-field-heading" ' . ($isVisible ? '' : 'style="display:none;"') . ' ' . $conditionAttributes . '>';
+            echo '<h3>' . esc_html((string) ($field['label'] ?? '')) . '</h3>';
+            echo '</div>';
+            return;
+        }
+
+        if ($type === 'html') {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- buildConditionAttributes() escapes every attribute value.
+            echo '<div class="cjw-field cjw-field-html" ' . ($isVisible ? '' : 'style="display:none;"') . ' ' . $conditionAttributes . '>';
+            echo '<div class="cjw-html-content">' . wp_kses_post((string) ($field['label'] ?? '')) . '</div>';
+            echo '</div>';
+            return;
+        }
 
         $classes = [ 'cjw-field', 'cjw-field-' . $type ];
         if ($error) {
@@ -802,17 +805,21 @@ final class CJW_Wizard_Renderer
      * @param array<string, mixed> $data
      * @param array<string, mixed> $field
      */
-    private function renderRepeater(array $field, mixed $values, array $data, array $errors): void
+    private function renderRepeater(array $field, mixed $values, array $data, array $errors, string $namePrefix): void
     {
         $key = (string) ($field['key'] ?? '');
         $rows = is_array($values) && $values !== [] ? $values : [ [] ];
         $maxEntries = (int) ($field['max_entries'] ?? 0);
         $isVisible = CJW_Wizard_Conditions::isVisible($field, $data);
         $conditionAttributes = $this->buildConditionAttributes($field);
-        $groupError = $errors[ $key ] ?? null;
+        $name = $this->buildInputName($namePrefix, $key);
+        // "cjw_field_kinderen[0][groep_met]" is "kinderen.0.groep_met" to the validator.
+        $path = trim(str_replace([ '][', '[' ], '.', substr($name, strlen('cjw_field_'))), ']');
+        $containerId = 'repeater-' . str_replace('.', '_', $path);
+        $groupError = $errors[ $path ] ?? null;
 
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- buildConditionAttributes() escapes every attribute value.
-        echo '<div class="cjw-repeater-container" id="repeater-' . esc_attr($key) . '" tabindex="-1" data-max-entries="' . esc_attr((string) $maxEntries) . '" ' . ($isVisible ? '' : 'style="display:none;"') . ' ' . $conditionAttributes . '>';
+        echo '<div class="cjw-repeater-container" id="' . esc_attr($containerId) . '" data-name="' . esc_attr($name) . '" tabindex="-1" data-max-entries="' . esc_attr((string) $maxEntries) . '" ' . ($isVisible ? '' : 'style="display:none;"') . ' ' . $conditionAttributes . '>';
         echo '<h4>' . esc_html((string) ($field['label'] ?? $key)) . '</h4>';
 
         if ($groupError !== null && $groupError !== '') {
@@ -832,9 +839,10 @@ final class CJW_Wizard_Renderer
                 $this->renderField(
                     $subField,
                     $rowValues[ $subKey ] ?? null,
-                    $errors[ "{$key}.{$index}.{$subKey}" ] ?? null,
-                    "cjw_field_{$key}[{$index}][",
-                    $rowDataContext
+                    $errors[ "{$path}.{$index}.{$subKey}" ] ?? null,
+                    "{$name}[{$index}][",
+                    $rowDataContext,
+                    $errors
                 );
             }
 
@@ -842,7 +850,12 @@ final class CJW_Wizard_Renderer
         }
 
         echo '</div>';
-        echo '<button type="button" class="button cjw-add-repeater-row" data-repeater="' . esc_attr($key) . '">' . esc_html__('Voeg nog een toe', 'cjw') . '</button>';
+        // A group inside a row names what it adds, so it is not mistaken for the outer button.
+        $addLabel = str_contains($namePrefix, '[')
+            /* translators: %s: what one row holds, such as "naam". */
+            ? sprintf(__('Nog een %s toevoegen', 'cjw'), strtolower((string) ($field['fields'][0]['label'] ?? '')))
+            : __('Voeg nog een toe', 'cjw');
+        echo '<button type="button" class="button cjw-add-repeater-row">' . esc_html($addLabel) . '</button>';
         echo '</div>';
     }
 

@@ -476,10 +476,13 @@ final class CJW_Wizard_Submission_Detail
     private function readable(mixed $value, string $type): string
     {
         if (is_array($value)) {
-            $flat = array_filter(array_map(
-                static fn($v): string => is_scalar($v) ? trim((string) $v) : '',
-                $value
-            ));
+            // Recursive: a repeating group inside a row is a list of rows.
+            $flat = [];
+            array_walk_recursive($value, static function (mixed $v) use (&$flat): void {
+                if (is_scalar($v) && trim((string) $v) !== '') {
+                    $flat[] = trim((string) $v);
+                }
+            });
 
             return implode(', ', $flat);
         }
